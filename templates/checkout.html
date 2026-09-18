@@ -55,48 +55,23 @@
         box-shadow: 0 16px 40px rgba(20, 22, 43, 0.07);
       }
 
-      .cashier-banner {
-        margin-bottom: 14px;
-      }
-      .cashier-banner.empty {
-        background: var(--warning-bg);
-        border: 1.5px dashed var(--warning-ink);
-        border-radius: var(--radius);
-        padding: 14px;
-      }
-      .cashier-banner.empty .title {
-        margin: 0 0 4px;
-        font-weight: 600;
-        color: var(--warning-ink);
-        font-size: 14px;
-      }
-      .cashier-banner.empty .desc {
-        margin: 0 0 10px;
-        font-size: 12px;
-        color: var(--ink-soft);
-      }
-      .cashier-banner.empty .row {
-        display: flex;
-        gap: 8px;
-      }
-      .cashier-banner.empty .row input {
-        flex: 1;
-      }
-      .cashier-banner.set {
+      .cashier-bar {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        background: var(--success-bg);
-        color: var(--success-ink);
-        border-radius: 999px;
-        padding: 8px 8px 8px 16px;
-        font-size: 13px;
+        gap: 10px;
+        margin-bottom: 14px;
       }
-      .cashier-banner.set button {
-        height: 30px;
-        padding: 0 12px;
-        font-size: 12px;
-        background: var(--surface);
+      .cashier-bar label {
+        font-size: 11px;
+        font-family: var(--font-mono);
+        text-transform: uppercase;
+        color: var(--ink-soft);
+        white-space: nowrap;
+      }
+      .cashier-bar input {
+        flex: 1;
+        height: 36px;
+        font-size: 13px;
       }
       .pos-steps {
         display: flex;
@@ -400,7 +375,14 @@
       </div>
 
       <div class="ticket">
-        <div id="cashier-banner"></div>
+        <div class="cashier-bar">
+          <label for="cashier-name">Cajero</label>
+          <input
+            type="text"
+            id="cashier-name"
+            placeholder="Nombre de quien está cobrando"
+          />
+        </div>
 
         <p class="pos-steps">
           <span>① Escanea o busca el producto</span>
@@ -505,6 +487,42 @@
       </div>
     </div>
 
+    <div id="void-modal-backdrop" class="modal-backdrop">
+      <div class="modal" style="width: 400px">
+        <div class="modal-head">
+          <h2>Anular venta #<span id="void-sale-id"></span></h2>
+          <button type="button" id="close-void-modal">&times;</button>
+        </div>
+        <div class="modal-body" style="padding: 20px">
+          <p style="font-size: 13px; color: var(--ink-soft); margin: 0 0 16px">
+            El stock se devolverá al inventario. Escribe el motivo de la
+            cancelación.
+          </p>
+          <div class="field">
+            <label for="void-reason-input">Motivo</label>
+            <input
+              type="text"
+              id="void-reason-input"
+              placeholder="Ej. el cliente se arrepintió"
+            />
+          </div>
+          <div style="display: flex; gap: 8px; margin-top: 8px">
+            <button type="button" class="btn" id="cancel-void" style="flex: 1">
+              Cancelar
+            </button>
+            <button
+              type="button"
+              class="btn-danger-ghost"
+              id="confirm-void"
+              style="flex: 1; border: 1.5px solid var(--danger-bg)"
+            >
+              Anular venta
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <script>
       const cart = {}; // sku -> {product, quantity}
       const csrfToken = "{{ csrf_token() }}";
@@ -524,64 +542,19 @@
       const statusEl = document.getElementById("status");
       const chargeBtn = document.getElementById("charge-btn");
       const afterSale = document.getElementById("after-sale");
-      const cashierBanner = document.getElementById("cashier-banner");
+      const cashierNameInput = document.getElementById("cashier-name");
+      const cashReceivedInput = document.getElementById("cash-received");
       let lastSaleId = null;
       let searchTimer = null;
 
-      function escapeHtml(text) {
-        const div = document.createElement("div");
-        div.textContent = text;
-        return div.innerHTML;
-      }
+      cashierNameInput.value = localStorage.getItem("cashierName") || "";
+      cashierNameInput.addEventListener("input", () => {
+        localStorage.setItem("cashierName", cashierNameInput.value.trim());
+      });
 
       function getCashierName() {
-        return localStorage.getItem("cashierName") || "";
+        return cashierNameInput.value.trim();
       }
-
-      function renderCashierBanner() {
-        const name = getCashierName();
-        if (name) {
-          cashierBanner.className = "cashier-banner set";
-          cashierBanner.innerHTML = `<span>🧑‍💼 Cobrando como <strong>${escapeHtml(name)}</strong></span><button type="button" id="change-cashier">Cambiar</button>`;
-          document
-            .getElementById("change-cashier")
-            .addEventListener("click", () => {
-              localStorage.removeItem("cashierName");
-              renderCashierBanner();
-            });
-        } else {
-          cashierBanner.className = "cashier-banner empty";
-          cashierBanner.innerHTML = `
-            <p class="title">👋 ¿Quién va a cobrar hoy?</p>
-            <p class="desc">Tu nombre queda en el ticket y en el historial de ventas, para saber quién cobró cada una.</p>
-            <div class="row">
-              <input type="text" id="cashier-name-input" placeholder="Escribe tu nombre" />
-              <button type="button" class="btn-primary" id="save-cashier">Empezar a cobrar</button>
-            </div>`;
-          const input = document.getElementById("cashier-name-input");
-          const save = () => {
-            const value = input.value.trim();
-            if (!value) {
-              input.focus();
-              return;
-            }
-            localStorage.setItem("cashierName", value);
-            renderCashierBanner();
-            scanInput.focus();
-          };
-          document
-            .getElementById("save-cashier")
-            .addEventListener("click", save);
-          input.addEventListener("keydown", (event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              save();
-            }
-          });
-          input.focus();
-        }
-      }
-      renderCashierBanner();
 
       function beep(success) {
         try {
@@ -736,16 +709,14 @@
       }
 
       function updateChange(total) {
-        const cashReceived = Number(
-          document.getElementById("cash-received").value || 0,
-        );
+        const cashReceived = Number(cashReceivedInput.value || 0);
         const change = Math.max(0, cashReceived - total);
         document.getElementById("change-amount").textContent =
           `$${change.toFixed(0)}`;
         chargeBtn.disabled = total === 0 || cashReceived < total;
       }
 
-      document.getElementById("cash-received").addEventListener("input", () => {
+      cashReceivedInput.addEventListener("input", () => {
         updateChange(
           Object.values(cart).reduce(
             (sum, entry) => sum + entry.product.price * entry.quantity,
@@ -754,15 +725,31 @@
         );
       });
 
+      function setSaleLocked(locked) {
+        scanInput.disabled = locked;
+        nameInput.disabled = locked;
+        cashReceivedInput.disabled = locked;
+        document
+          .querySelectorAll(".quantity-controls button")
+          .forEach((btn) => (btn.disabled = locked));
+      }
+
       document.addEventListener("keydown", (event) => {
         if (event.key === "F2") {
           event.preventDefault();
           scanInput.focus();
         } else if (event.key === "Escape") {
-          resetSale();
+          if (voidModalBackdrop.classList.contains("visible")) {
+            closeVoidModal();
+          } else if (modalBackdrop.classList.contains("visible")) {
+            modalBackdrop.classList.remove("visible");
+          } else {
+            resetSale();
+            setStatus("");
+          }
         } else if (
           event.key === "Enter" &&
-          document.activeElement === document.getElementById("cash-received") &&
+          document.activeElement === cashReceivedInput &&
           !chargeBtn.disabled
         ) {
           chargeBtn.click();
@@ -787,9 +774,7 @@
           },
           body: JSON.stringify({
             items,
-            cash_received: Number(
-              document.getElementById("cash-received").value || 0,
-            ),
+            cash_received: Number(cashReceivedInput.value || 0),
             cashier_name: getCashierName(),
           }),
         });
@@ -805,51 +790,87 @@
         );
         chargeBtn.style.display = "none";
         afterSale.classList.add("visible");
-        document.getElementById("cash-received").value = "";
+        // La venta ya quedó registrada: se bloquea el carrito y se conserva
+        // el efectivo/cambio en pantalla para que el cajero pueda dar el
+        // vuelto correcto antes de iniciar una venta nueva.
+        setSaleLocked(true);
       });
 
       document.getElementById("print-btn").addEventListener("click", () => {
         if (lastSaleId) window.open(`/ticket/${lastSaleId}`, "_blank");
       });
 
-      document
-        .getElementById("undo-btn")
-        .addEventListener("click", async () => {
-          if (!lastSaleId) return;
-          const reason = prompt("Indica el motivo de la cancelación:");
-          if (
-            !reason ||
-            !confirm(
-              "¿Deshacer esta venta? El stock se devolverá al inventario.",
-            )
-          )
-            return;
-          const res = await fetch(`/api/deshacer/${lastSaleId}`, {
-            method: "POST",
-            headers: { "X-CSRF-Token": csrfToken },
-            body: JSON.stringify({ reason }),
-          });
-          const data = await res.json();
-          if (!res.ok) {
-            setStatus(data.error || "No se pudo deshacer la venta.", "error");
-            return;
-          }
-          setStatus(`Venta #${lastSaleId} anulada.`, "success");
-          resetSale();
-        });
+      const voidModalBackdrop = document.getElementById("void-modal-backdrop");
+      const voidReasonInput = document.getElementById("void-reason-input");
+      const voidSaleIdLabel = document.getElementById("void-sale-id");
 
+      function openVoidModal() {
+        if (!lastSaleId) return;
+        voidSaleIdLabel.textContent = lastSaleId;
+        voidReasonInput.value = "";
+        voidModalBackdrop.classList.add("visible");
+        voidReasonInput.focus();
+      }
+
+      function closeVoidModal() {
+        voidModalBackdrop.classList.remove("visible");
+      }
+
+      async function confirmVoidSale() {
+        const reason = voidReasonInput.value.trim();
+        if (!reason) {
+          voidReasonInput.focus();
+          return;
+        }
+        const res = await fetch(`/api/deshacer/${lastSaleId}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": csrfToken,
+          },
+          body: JSON.stringify({ reason }),
+        });
+        const data = await res.json();
+        closeVoidModal();
+        if (!res.ok) {
+          setStatus(data.error || "No se pudo deshacer la venta.", "error");
+          return;
+        }
+        setStatus(`Venta #${lastSaleId} anulada.`, "success");
+        resetSale();
+      }
+
+      document.getElementById("undo-btn").addEventListener("click", openVoidModal);
       document
-        .getElementById("new-sale-btn")
-        .addEventListener("click", resetSale);
+        .getElementById("close-void-modal")
+        .addEventListener("click", closeVoidModal);
+      document.getElementById("cancel-void").addEventListener("click", closeVoidModal);
+      document
+        .getElementById("confirm-void")
+        .addEventListener("click", confirmVoidSale);
+      voidReasonInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          confirmVoidSale();
+        }
+      });
+      voidModalBackdrop.addEventListener("click", (e) => {
+        if (e.target === voidModalBackdrop) closeVoidModal();
+      });
+
+      document.getElementById("new-sale-btn").addEventListener("click", () => {
+        resetSale();
+        setStatus("");
+      });
 
       function resetSale() {
         for (const key in cart) delete cart[key];
+        setSaleLocked(false);
+        cashReceivedInput.value = "";
         render();
         lastSaleId = null;
         chargeBtn.style.display = "";
         afterSale.classList.remove("visible");
-        document.getElementById("cash-received").value = "";
-        setStatus("");
         scanInput.focus();
       }
 
