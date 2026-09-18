@@ -55,6 +55,61 @@
         box-shadow: 0 16px 40px rgba(20, 22, 43, 0.07);
       }
 
+      .cashier-banner {
+        margin-bottom: 14px;
+      }
+      .cashier-banner.empty {
+        background: var(--warning-bg);
+        border: 1.5px dashed var(--warning-ink);
+        border-radius: var(--radius);
+        padding: 14px;
+      }
+      .cashier-banner.empty .title {
+        margin: 0 0 4px;
+        font-weight: 600;
+        color: var(--warning-ink);
+        font-size: 14px;
+      }
+      .cashier-banner.empty .desc {
+        margin: 0 0 10px;
+        font-size: 12px;
+        color: var(--ink-soft);
+      }
+      .cashier-banner.empty .row {
+        display: flex;
+        gap: 8px;
+      }
+      .cashier-banner.empty .row input {
+        flex: 1;
+      }
+      .cashier-banner.set {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: var(--success-bg);
+        color: var(--success-ink);
+        border-radius: 999px;
+        padding: 8px 8px 8px 16px;
+        font-size: 13px;
+      }
+      .cashier-banner.set button {
+        height: 30px;
+        padding: 0 12px;
+        font-size: 12px;
+        background: var(--surface);
+      }
+      .pos-steps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        list-style: none;
+        margin: 0 0 16px;
+        padding: 0;
+        font-size: 11px;
+        font-family: var(--font-mono);
+        color: var(--ink-soft);
+      }
+
       .scan-field {
         position: relative;
         margin-bottom: 10px;
@@ -345,23 +400,14 @@
       </div>
 
       <div class="ticket">
-        <div class="field" style="margin-bottom: 10px">
-          <label
-            for="cashier-name"
-            style="
-              font-size: 11px;
-              color: var(--ink-soft);
-              font-family: var(--font-mono);
-              text-transform: uppercase;
-            "
-            >Cajero de turno</label
-          >
-          <input
-            type="text"
-            id="cashier-name"
-            placeholder="Tu nombre (opcional)"
-          />
-        </div>
+        <div id="cashier-banner"></div>
+
+        <p class="pos-steps">
+          <span>① Escanea o busca el producto</span>
+          <span>② Revisa cantidades</span>
+          <span>③ Escribe el efectivo recibido</span>
+          <span>④ Cobrar</span>
+        </p>
 
         <div class="scan-field">
           <svg
@@ -478,14 +524,64 @@
       const statusEl = document.getElementById("status");
       const chargeBtn = document.getElementById("charge-btn");
       const afterSale = document.getElementById("after-sale");
-      const cashierInput = document.getElementById("cashier-name");
+      const cashierBanner = document.getElementById("cashier-banner");
       let lastSaleId = null;
       let searchTimer = null;
 
-      cashierInput.value = localStorage.getItem("cashierName") || "";
-      cashierInput.addEventListener("input", () => {
-        localStorage.setItem("cashierName", cashierInput.value.trim());
-      });
+      function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      function getCashierName() {
+        return localStorage.getItem("cashierName") || "";
+      }
+
+      function renderCashierBanner() {
+        const name = getCashierName();
+        if (name) {
+          cashierBanner.className = "cashier-banner set";
+          cashierBanner.innerHTML = `<span>🧑‍💼 Cobrando como <strong>${escapeHtml(name)}</strong></span><button type="button" id="change-cashier">Cambiar</button>`;
+          document
+            .getElementById("change-cashier")
+            .addEventListener("click", () => {
+              localStorage.removeItem("cashierName");
+              renderCashierBanner();
+            });
+        } else {
+          cashierBanner.className = "cashier-banner empty";
+          cashierBanner.innerHTML = `
+            <p class="title">👋 ¿Quién va a cobrar hoy?</p>
+            <p class="desc">Tu nombre queda en el ticket y en el historial de ventas, para saber quién cobró cada una.</p>
+            <div class="row">
+              <input type="text" id="cashier-name-input" placeholder="Escribe tu nombre" />
+              <button type="button" class="btn-primary" id="save-cashier">Empezar a cobrar</button>
+            </div>`;
+          const input = document.getElementById("cashier-name-input");
+          const save = () => {
+            const value = input.value.trim();
+            if (!value) {
+              input.focus();
+              return;
+            }
+            localStorage.setItem("cashierName", value);
+            renderCashierBanner();
+            scanInput.focus();
+          };
+          document
+            .getElementById("save-cashier")
+            .addEventListener("click", save);
+          input.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              save();
+            }
+          });
+          input.focus();
+        }
+      }
+      renderCashierBanner();
 
       function beep(success) {
         try {
@@ -694,7 +790,7 @@
             cash_received: Number(
               document.getElementById("cash-received").value || 0,
             ),
-            cashier_name: cashierInput.value.trim(),
+            cashier_name: getCashierName(),
           }),
         });
         const data = await res.json();

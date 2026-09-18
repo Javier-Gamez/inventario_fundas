@@ -64,6 +64,24 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: 0; }
   background: var(--surface-sunken); padding: 6px 12px; border-radius: 999px;
 }
 
+/* ---------- Dropdown menu ---------- */
+.dropdown { position: relative; }
+.dropdown > summary { list-style: none; }
+.dropdown > summary::-webkit-details-marker { display: none; }
+.dropdown[open] > summary { border-color: var(--primary); }
+.dropdown-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 30;
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 16px 36px rgba(23, 33, 31, 0.14); min-width: 210px; padding: 6px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.dropdown-menu a {
+  padding: 9px 12px; border-radius: 8px; color: var(--ink); text-decoration: none;
+  font-size: 14px; white-space: nowrap;
+}
+.dropdown-menu a:hover { background: var(--surface-sunken); }
+.dropdown-menu hr { border: none; border-top: 1px solid var(--line); margin: 4px 2px; }
+
 /* ---------- Inputs & buttons ---------- */
 input, select {
   height: 40px; padding: 0 14px; border-radius: var(--radius);

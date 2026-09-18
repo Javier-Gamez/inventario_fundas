@@ -18,24 +18,29 @@
         <div class="topbar-actions">
           <span class="admin-chip">{{ session.get('admin_username') }}</span>
           <button type="button" class="btn" id="theme-toggle">Tema</button>
-          <a href="{{ url_for('checkout') }}" target="_blank" class="btn"
+          <a
+            href="{{ url_for('checkout') }}"
+            target="_blank"
+            class="btn"
+            title="Abre la pantalla de cobro en una pestaña nueva"
             >Abrir cajero</a
           >
-          <a href="{{ url_for('labels') }}" class="btn">Etiquetas</a>
-          <a href="{{ url_for('sales_history') }}" class="btn">Ventas</a>
-          <a href="{{ url_for('reports') }}" class="btn">Reportes</a>
-          <a href="{{ url_for('cash_closing') }}" class="btn">Cierre de caja</a>
-          <a href="{{ url_for('movements') }}" class="btn">Movimientos</a>
           <a href="{{ url_for('new_product') }}" class="btn btn-primary"
             >+ Agregar producto</a
           >
-          <a href="{{ url_for('change_password') }}" class="btn">Seguridad</a>
-          <a
-            href="{{ url_for('logout') }}"
-            class="btn"
-            style="color: var(--ink-soft)"
-            >Salir</a
-          >
+          <details class="dropdown">
+            <summary class="btn">Más ▾</summary>
+            <div class="dropdown-menu">
+              <a href="{{ url_for('labels') }}">Etiquetas para imprimir</a>
+              <a href="{{ url_for('sales_history') }}">Historial de ventas</a>
+              <a href="{{ url_for('reports') }}">Reportes</a>
+              <a href="{{ url_for('cash_closing') }}">Cierre de caja</a>
+              <a href="{{ url_for('movements') }}">Movimientos de inventario</a>
+              <hr />
+              <a href="{{ url_for('change_password') }}">Cambiar contraseña</a>
+              <a href="{{ url_for('logout') }}">Cerrar sesión</a>
+            </div>
+          </details>
         </div>
       </div>
 
@@ -229,6 +234,12 @@
           "theme",
           document.body.classList.contains("theme-dark") ? "dark" : "light",
         );
+      });
+
+      document.querySelectorAll("details.dropdown").forEach((menu) => {
+        document.addEventListener("click", (event) => {
+          if (!menu.contains(event.target)) menu.removeAttribute("open");
+        });
       });
     </script>
   </body>
