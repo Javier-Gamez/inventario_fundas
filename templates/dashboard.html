@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Inventario de fundas</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+  </head>
+  <body>
+    <div class="container">
+      <div class="topbar">
+        <div class="titles">
+          <span class="eyebrow">Panel de administración</span>
+          <h1>Inventario de fundas</h1>
+        </div>
+        <div class="topbar-actions">
+          <span class="admin-chip">{{ session.get('admin_username') }}</span>
+          <button type="button" class="btn" id="theme-toggle">Tema</button>
+          <a href="{{ url_for('checkout') }}" target="_blank" class="btn"
+            >Abrir cajero</a
+          >
+          <a href="{{ url_for('labels') }}" class="btn">Etiquetas</a>
+          <a href="{{ url_for('sales_history') }}" class="btn">Ventas</a>
+          <a href="{{ url_for('reports') }}" class="btn">Reportes</a>
+          <a href="{{ url_for('cash_closing') }}" class="btn">Cierre de caja</a>
+          <a href="{{ url_for('movements') }}" class="btn">Movimientos</a>
+          <a href="{{ url_for('new_product') }}" class="btn btn-primary"
+            >+ Agregar producto</a
+          >
+          <a href="{{ url_for('change_password') }}" class="btn">Seguridad</a>
+          <a
+            href="{{ url_for('logout') }}"
+            class="btn"
+            style="color: var(--ink-soft)"
+            >Salir</a
+          >
+        </div>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %} {% for
+      category, message in messages %}
+      <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %} {% endwith %}
+
+      <div class="metrics">
+        <div class="metric-card">
+          <p class="label">Productos</p>
+          <p class="value">{{ total_products }}</p>
+        </div>
+        <div class="metric-card">
+          <p class="label">Valor de inventario</p>
+          <p class="value">${{ "%.0f"|format(total_value) }}</p>
+        </div>
+        <div class="metric-card">
+          <p class="label">Ventas hoy</p>
+          <p class="value">{{ sales_today_count }}</p>
+        </div>
+        <div class="metric-card {% if low_stock_count > 0 %}warning{% endif %}">
+          <p class="label">Stock bajo / agotado</p>
+          <p class="value">{{ low_stock_count }}</p>
+        </div>
+        <div class="metric-card">
+          <p class="label">Ingresos hoy</p>
+          <p class="value">${{ "%.0f"|format(sales_today_total) }}</p>
+        </div>
+        <div class="metric-card">
+          <p class="label">Ganancia estimada</p>
+          <p class="value">${{ "%.0f"|format(profit_today) }}</p>
+        </div>
+      </div>
+
+      <form method="GET" class="filter-bar">
+        <div class="search-wrap">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            type="text"
+            name="q"
+            value="{{ query }}"
+            placeholder="Buscar por nombre, modelo o SKU..."
+          />
+        </div>
+        <select
+          name="status"
+          aria-label="Filtrar por estado"
+          onchange="this.form.submit()"
+        >
+          <option value="todos">Todos los estados</option>
+          <option value="bajo">Stock bajo</option>
+          <option value="agotado">Agotados</option>
+        </select>
+      </form>
+
+      <div class="section-actions">
+        <a href="{{ url_for('export_inventory') }}" class="btn"
+          >Exportar inventario CSV</a
+        ><a href="{{ url_for('import_products') }}" class="btn"
+          >Importar productos CSV</a
+        ><a href="{{ url_for('backup_database') }}" class="btn"
+          >Crear respaldo</a
+        >
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>SKU</th>
+              <th style="text-align: right">Stock</th>
+              <th style="text-align: right">Precio</th>
+              <th style="text-align: right">Estado</th>
+              <th>Editar</th>
+              <th>Entrada</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in products %}
+            <tr>
+              <td>{{ p.name }}</td>
+              <td class="sku">{{ p.sku }}</td>
+              <td style="text-align: right">{{ p.stock }}</td>
+              <td style="text-align: right">${{ "%.0f"|format(p.price) }}</td>
+              <td style="text-align: right">
+                <span class="badge badge-{{ p.status() }}">
+                  {{ {"ok": "OK", "bajo": "Bajo", "agotado":
+                  "Agotado"}[p.status()] }}
+                </span>
+              </td>
+              <td style="text-align: right">
+                <a
+                  href="{{ url_for('edit_product', product_id=p.id) }}"
+                  class="btn"
+                  >Editar</a
+                >
+              </td>
+              <td style="text-align: right">
+                <form
+                  method="POST"
+                  action="{{ url_for('add_movement', product_id=p.id) }}"
+                  style="display: inline-flex; gap: 4px"
+                >
+                  <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token() }}"
+                  />
+                  <input type="hidden" name="movement_type" value="entrada" />
+                  <input
+                    type="number"
+                    name="quantity"
+                    min="1"
+                    value="1"
+                    style="width: 60px"
+                  />
+                  <button type="submit" title="Registrar entrada">
+                    + Entrada
+                  </button>
+                </form>
+              </td>
+              <td style="text-align: right">
+                <form
+                  method="POST"
+                  action="{{ url_for('delete_product', product_id=p.id) }}"
+                  onsubmit="return confirm('¿Eliminar {{ p.name }} del inventario?');"
+                >
+                  <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token() }}"
+                  />
+                  <button
+                    type="submit"
+                    class="btn-danger-ghost"
+                    title="Eliminar producto"
+                  >
+                    Eliminar
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr class="empty-row">
+              <td colspan="8">
+                {% if query %}No hay productos que coincidan con "{{ query
+                }}".{% else %}Aún no hay productos. Agrega el primero.{% endif
+                %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if products.pages > 1 %}
+      <nav class="pagination">
+        {% if products.has_prev %}<a
+          href="{{ url_for('dashboard', page=products.prev_num, q=query, status=status_filter) }}"
+          >‹</a
+        >{% endif %} {% for page in products.iter_pages() %}{% if page %}<a
+          class="{{ 'active' if page == products.page else '' }}"
+          href="{{ url_for('dashboard', page=page, q=query, status=status_filter) }}"
+          >{{ page }}</a
+        >{% endif %}{% endfor %} {% if products.has_next %}<a
+          href="{{ url_for('dashboard', page=products.next_num, q=query, status=status_filter) }}"
+          >›</a
+        >{% endif %}
+      </nav>
+      {% endif %}
+    </div>
+    <script>
+      const themeToggle = document.getElementById("theme-toggle");
+      if (localStorage.getItem("theme") === "dark")
+        document.body.classList.add("theme-dark");
+      themeToggle.addEventListener("click", () => {
+        document.body.classList.toggle("theme-dark");
+        localStorage.setItem(
+          "theme",
+          document.body.classList.contains("theme-dark") ? "dark" : "light",
+        );
+      });
+    </script>
+  </body>
+</html>

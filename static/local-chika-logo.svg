@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Local chika</title>
+  <desc id="desc">Accesorios para celulares de Local chika</desc>
+  <circle cx="256" cy="256" r="240" fill="#050607"/>
+  <circle cx="256" cy="256" r="215" fill="#f2f4f2" stroke="#c8ceca" stroke-width="7"/>
+  <path d="M106 357c50 76 132 112 218 96 72-13 126-57 153-116" fill="none" stroke="#0876cf" stroke-width="12" stroke-linecap="round"/>
+  <path d="M280 54c86 0 160 45 199 111" fill="none" stroke="#0876cf" stroke-width="10" stroke-linecap="round"/>
+  <g transform="rotate(-13 211 235)">
+    <rect x="137" y="96" width="139" height="251" rx="28" fill="#151719" stroke="#f4f5f4" stroke-width="8"/>
+    <rect x="148" y="107" width="117" height="229" rx="21" fill="#202326" stroke="#090a0b" stroke-width="5"/>
+    <circle cx="175" cy="137" r="15" fill="#050607" stroke="#bfc5c2" stroke-width="5"/>
+    <circle cx="218" cy="137" r="15" fill="#050607" stroke="#bfc5c2" stroke-width="5"/>
+    <circle cx="175" cy="180" r="15" fill="#050607" stroke="#bfc5c2" stroke-width="5"/>
+  </g>
+  <g transform="rotate(10 318 254)">
+    <rect x="255" y="116" width="139" height="266" rx="25" fill="#262829" stroke="#070809" stroke-width="9"/>
+    <rect x="272" y="134" width="91" height="78" rx="17" fill="#eef1ef" stroke="#080909" stroke-width="8"/>
+    <path d="M269 254h111M269 284h111M269 314h111" stroke="#090a0b" stroke-width="8"/>
+    <path d="M256 145l-18 18M394 145l18 18M256 355l-18-18M394 355l18-18" stroke="#6e7471" stroke-width="9"/>
+  </g>
+  <g fill="none" stroke="#101214" stroke-width="8" stroke-linecap="round">
+    <path d="M358 367c43 8 62 29 77 49-16 15-36 19-55 5l-42-31"/>
+    <path d="M390 404c18 7 28 22 29 40"/>
+  </g>
+  <g transform="translate(119 309)">
+    <rect x="0" y="0" width="73" height="101" rx="32" fill="#202326" stroke="#070809" stroke-width="7"/>
+    <rect x="11" y="12" width="51" height="61" rx="20" fill="#0a0b0c" stroke="#dfe4e1" stroke-width="5"/>
+    <circle cx="36" cy="86" r="5" fill="#dfe4e1"/>
+  </g>
+  <path d="M93 117c35-29 60-43 85-50" stroke="#aeb5b1" stroke-width="5" stroke-dasharray="2 18" stroke-linecap="round"/>
+  <path d="M121 425h270" stroke="#f2f4f2" stroke-width="34"/>
+  <g fill="none" stroke="#0876cf" stroke-width="5">
+    <rect x="170" y="408" width="28" height="47" rx="5"/>
+    <path d="M218 409v46M218 432h27M245 409v46"/>
+    <circle cx="293" cy="432" r="18"/>
+    <path d="M345 412c12 7 20 19 20 34s-8 27-20 34M357 424c7 6 11 13 11 22s-4 16-11 22"/>
+  </g>
+</svg>

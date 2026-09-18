@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Etiquetas</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+  </head>
+  <body>
+    <div class="container">
+      <div class="topbar no-print">
+        <div class="titles">
+          <span class="eyebrow">Panel de administración</span>
+          <h1>Etiquetas para imprimir</h1>
+        </div>
+        <div style="display: flex; gap: 8px">
+          <a href="{{ url_for('dashboard') }}" class="btn">← Volver</a>
+          <button onclick="window.print()" class="btn-primary">Imprimir</button>
+        </div>
+      </div>
+
+      <div class="label-sheet">
+        {% for p in products %}
+        <div class="label-item">
+          <img
+            src="{{ url_for('static', filename='labels/' + p.sku + '.png') }}"
+            alt="{{ p.sku }}"
+          />
+          <p>{{ p.name }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </body>
+</html>

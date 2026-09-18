@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Ticket #{{ sale.id }}</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap");
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font-family: "IBM Plex Mono", monospace;
+        background: #eee;
+        margin: 0;
+        display: flex;
+        justify-content: center;
+        padding: 24px 0;
+      }
+      .receipt {
+        width: 300px;
+        background: #fff;
+        padding: 20px 18px;
+        color: #14162b;
+        font-size: 12px;
+      }
+      .center {
+        text-align: center;
+      }
+      .shop-name {
+        font-size: 18px;
+        font-weight: 600;
+        margin: 0 0 4px;
+        letter-spacing: 0.02em;
+      }
+      .sub {
+        font-size: 10px;
+        color: #666;
+        margin: 0 0 12px;
+      }
+      .barcode-row {
+        display: none;
+      }
+      .divider {
+        border-top: 1px dashed #999;
+        margin: 10px 0;
+      }
+      .item-line {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 4px;
+      }
+      .item-line .name {
+        flex: 1;
+        padding-right: 8px;
+      }
+      .item-detail {
+        font-size: 10px;
+        color: #777;
+        margin: 0 0 6px;
+      }
+      .totals-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        margin-top: 4px;
+      }
+      .totals-row.grand {
+        font-size: 16px;
+        font-weight: 600;
+        margin-top: 8px;
+      }
+      .footer {
+        text-align: center;
+        font-size: 10px;
+        color: #777;
+        margin-top: 16px;
+      }
+      .brand-logo {
+        width: 136px;
+        display: block;
+        margin: 0 auto 8px;
+      }
+      .brand-name {
+        color: #176b61;
+        font-family: Arial, sans-serif;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0;
+        margin: 0 0 3px;
+      }
+      .voided-note {
+        margin: 10px 0;
+        padding: 8px;
+        border: 1px solid #e8bcbc;
+        color: #a72e2e;
+        font-size: 10px;
+      }
+      .no-print {
+        text-align: center;
+        margin-top: 16px;
+      }
+      .no-print button {
+        font-family: "IBM Plex Mono", monospace;
+        padding: 8px 16px;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+        background: #fff;
+        cursor: pointer;
+      }
+      @media print {
+        body {
+          background: #fff;
+          padding: 0;
+        }
+        .no-print {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div>
+      <div class="receipt">
+        <div class="center">
+          <img
+            class="brand-logo"
+            src="{{ url_for('static', filename='local-chika-logo.svg') }}"
+            alt="Local chika"
+          />
+          <p class="brand-name">Local chika</p>
+          <p class="sub">Comprobante de compra</p>
+        </div>
+
+        <div class="item-line">
+          <span>Ticket</span><span>#{{ sale.id }}</span>
+        </div>
+        <div class="item-line">
+          <span>Fecha</span
+          ><span>{{ sale.created_at.strftime('%d/%m/%Y %H:%M') }}</span>
+        </div>
+        {% if sale.cashier_name %}
+        <div class="item-line">
+          <span>Cajero</span><span>{{ sale.cashier_name }}</span>
+        </div>
+        {% endif %}
+        {% if sale.voided %}
+        <div class="voided-note">
+          <strong>VENTA ANULADA</strong><br />{{ sale.void_reason or 'Sin motivo
+          registrado' }}{% if sale.voided_at %}<br />{{
+          sale.voided_at.strftime('%d/%m/%Y %H:%M') }}{% endif %}
+        </div>
+        {% endif %}
+
+        <div class="divider"></div>
+
+        {% for item in sale.items %}{% set sold_quantity = item.quantity -
+        item.returned_quantity %}{% if sold_quantity > 0 %}
+        <div class="item-line">
+          <span class="name"
+            >{{ item.product.name if item.product else 'Producto eliminado'
+            }}</span
+          ><span>${{ "%.2f"|format(item.unit_price * sold_quantity) }}</span>
+        </div>
+        <p class="item-detail">
+          {{ sold_quantity }} x ${{ "%.2f"|format(item.unit_price) }}
+        </p>
+        {% endif %}{% endfor %}
+
+        <div class="divider"></div>
+
+        <div class="totals-row grand">
+          <span>Total</span><span>${{ "%.0f"|format(sale.total) }}</span>
+        </div>
+        <div class="totals-row">
+          <span>Efectivo recibido</span
+          ><span>${{ "%.0f"|format(sale.cash_received or 0) }}</span>
+        </div>
+        <div class="totals-row">
+          <span>Cambio</span
+          ><span>${{ "%.0f"|format(sale.change_amount or 0) }}</span>
+        </div>
+
+        <div class="footer">Gracias por su compra</div>
+      </div>
+
+      <div class="no-print">
+        <button onclick="window.print()">Imprimir</button>
+      </div>
+    </div>
+  </body>
+</html>

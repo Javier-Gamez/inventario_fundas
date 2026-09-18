@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Historial de ventas</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+  </head>
+  <body>
+    <main class="container">
+      <div class="topbar">
+        <div class="titles">
+          <span class="eyebrow">Reportes</span>
+          <h1>Historial de ventas</h1>
+        </div>
+        <div class="topbar-actions">
+          <a href="{{ url_for('export_sales') }}" class="btn">Exportar CSV</a
+          ><a href="{{ url_for('dashboard') }}" class="btn">Volver</a>
+        </div>
+      </div>
+      {% with messages = get_flashed_messages(with_categories=true) %} {% for
+      category, message in messages %}
+      <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %} {% endwith %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ticket</th>
+              <th>Fecha</th>
+              <th>Cajero</th>
+              <th>Total</th>
+              <th>Efectivo</th>
+              <th>Cambio</th>
+              <th>Estado</th>
+              <th></th>
+              <th>Devolución</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for sale in sales.items %}
+            <tr>
+              <td class="sku">#{{ sale.id }}</td>
+              <td>{{ sale.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+              <td>{{ sale.cashier_name or '—' }}</td>
+              <td>${{ '%.2f'|format(sale.total) }}</td>
+              <td>${{ '%.2f'|format(sale.cash_received or 0) }}</td>
+              <td>${{ '%.2f'|format(sale.change_amount or 0) }}</td>
+              <td>
+                {% if sale.voided %}<span class="badge badge-agotado"
+                  >Anulada</span
+                ><small class="table-note"
+                  >{{ sale.void_reason or 'Sin motivo' }}{% if sale.voided_at %}
+                  · {{ sale.voided_at.strftime('%d/%m/%Y %H:%M') }}{% endif
+                  %}</small
+                >{% else %}<span class="badge badge-ok">Activa</span>{% endif %}
+              </td>
+              <td>
+                <a
+                  class="btn"
+                  href="{{ url_for('ticket', sale_id=sale.id) }}"
+                  target="_blank"
+                  >Ticket</a
+                >
+              </td>
+              <td>
+                {% if not sale.voided %}<select
+                  class="return-item"
+                  data-sale="{{ sale.id }}"
+                >
+                  <option value="">Artículo...</option>
+                  {% for item in sale.items %}{% if item.quantity >
+                  item.returned_quantity %}
+                  <option value="{{ item.id }}">
+                    {{ item.product.name if item.product else 'Producto
+                    eliminado' }} ({{ item.quantity - item.returned_quantity }})
+                  </option>
+                  {% endif %}{% endfor %}</select
+                ><input
+                  class="return-qty"
+                  data-sale="{{ sale.id }}"
+                  type="number"
+                  min="1"
+                  value="1"
+                  style="width: 55px"
+                /><button class="btn return-btn" data-sale="{{ sale.id }}">
+                  Devolver</button
+                >{% endif %}
+              </td>
+              <td>
+                {% if not sale.voided %}
+                <form
+                  method="POST"
+                  action="{{ url_for('void_sale_admin', sale_id=sale.id) }}"
+                  class="void-form"
+                  onsubmit="return prepareVoid(this);"
+                >
+                  <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token() }}"
+                  />
+                  <input type="hidden" name="reason" class="void-reason" />
+                  <button type="submit" class="btn btn-danger-ghost">
+                    Anular venta
+                  </button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="10" class="empty-row">Aún no hay ventas.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if sales.pages > 1 %}
+      <nav class="pagination">
+        {% if sales.has_prev %}<a
+          href="{{ url_for('sales_history', page=sales.prev_num) }}"
+          >‹</a
+        >{% endif %} {% for page in sales.iter_pages() %}{% if page %}<a
+          class="{{ 'active' if page == sales.page else '' }}"
+          href="{{ url_for('sales_history', page=page) }}"
+          >{{ page }}</a
+        >{% endif %}{% endfor %} {% if sales.has_next %}<a
+          href="{{ url_for('sales_history', page=sales.next_num) }}"
+          >›</a
+        >{% endif %}
+      </nav>
+      {% endif %}
+    </main>
+    <script>
+      const csrfToken = "{{ csrf_token() }}";
+
+      function prepareVoid(form) {
+        const reason = prompt("Motivo de la anulación:");
+        if (!reason || !reason.trim()) return false;
+        if (
+          !confirm(
+            "¿Anular esta venta por completo? El stock se devolverá al inventario.",
+          )
+        )
+          return false;
+        form.querySelector(".void-reason").value = reason.trim();
+        return true;
+      }
+
+      document.querySelectorAll(".return-btn").forEach((button) =>
+        button.addEventListener("click", async () => {
+          const row = button.closest("tr");
+          const itemId = row.querySelector(".return-item").value;
+          const quantity = Number(row.querySelector(".return-qty").value);
+          if (
+            !itemId ||
+            !quantity ||
+            !confirm("¿Registrar esta devolución y devolver el stock?")
+          )
+            return;
+          const response = await fetch(
+            `/api/devolver/${button.dataset.sale}/${itemId}`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRF-Token": csrfToken,
+              },
+              body: JSON.stringify({ quantity }),
+            },
+          );
+          const data = await response.json();
+          if (!response.ok) {
+            alert(data.error || "No se pudo registrar la devolución.");
+            return;
+          }
+          window.location.reload();
+        }),
+      );
+    </script>
+  </body>
+</html>

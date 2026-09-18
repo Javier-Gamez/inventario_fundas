@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Importar productos</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+  </head>
+  <body>
+    <main class="container narrow-page">
+      <div class="topbar">
+        <div class="titles">
+          <span class="eyebrow">Catálogo</span>
+          <h1>Importar productos desde CSV</h1>
+        </div>
+        <a href="{{ url_for('dashboard') }}" class="btn">Volver</a>
+      </div>
+      {% with messages = get_flashed_messages(with_categories=true) %} {% for
+      category, message in messages %}
+      <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %} {% endwith %}
+
+      <div class="card">
+        <p class="table-note" style="margin-bottom: 16px">
+          El archivo debe ser un CSV con codificación UTF-8 y estas columnas
+          (los encabezados no distinguen mayúsculas):
+        </p>
+        <ul style="font-size: 13px; color: var(--ink-soft); margin: 0 0 20px; padding-left: 18px">
+          <li><strong>nombre</strong> (obligatorio) — nombre para mostrar</li>
+          <li><strong>modelo</strong> (obligatorio) — modelo de celular</li>
+          <li><strong>variante</strong> — color / material / tipo</li>
+          <li><strong>costo</strong> — costo unitario (opcional, default 0)</li>
+          <li><strong>precio</strong> (obligatorio, mayor a 0)</li>
+          <li><strong>stock</strong> — existencias iniciales (opcional, default 0)</li>
+          <li><strong>stock_minimo</strong> — umbral de alerta (opcional, default 5)</li>
+        </ul>
+        <p class="table-note" style="margin-bottom: 20px">
+          El SKU y el código de barras se generan automáticamente para cada
+          fila. Las filas con datos inválidos o que dupliquen un producto
+          activo existente (mismo modelo + variante) se omiten.
+        </p>
+        <form method="POST" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="field">
+            <label>Archivo CSV</label>
+            <input type="file" name="file" accept=".csv" required />
+          </div>
+          <button type="submit" class="btn-primary" style="width: 100%">
+            Importar productos
+          </button>
+        </form>
+      </div>
+    </main>
+  </body>
+</html>

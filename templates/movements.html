@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Movimientos de inventario</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+  </head>
+  <body>
+    <main class="container">
+      <div class="topbar">
+        <div class="titles">
+          <span class="eyebrow">Trazabilidad</span>
+          <h1>Movimientos de inventario</h1>
+        </div>
+        <a href="{{ url_for('dashboard') }}" class="btn">Volver</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Producto</th>
+              <th>Tipo</th>
+              <th>Cantidad</th>
+              <th>Motivo / nota</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for movement in records.items %}
+            <tr>
+              <td>{{ movement.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+              <td>
+                {{ movement.product.name if movement.product else 'Producto
+                eliminado' }}
+              </td>
+              <td>
+                <span
+                  class="badge badge-{{ 'ok' if movement.movement_type == 'entrada' else 'agotado' }}"
+                  >{{ movement.movement_type|capitalize }}</span
+                >
+              </td>
+              <td>{{ movement.quantity }}</td>
+              <td>{{ movement.note or 'Sin nota' }}</td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="5" class="empty-row">Aún no hay movimientos.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if records.pages > 1 %}
+      <nav class="pagination">
+        {% if records.has_prev %}<a
+          href="{{ url_for('movements', page=records.prev_num) }}"
+          >‹</a
+        >{% endif %} {% for page in records.iter_pages() %}{% if page %}<a
+          class="{{ 'active' if page == records.page else '' }}"
+          href="{{ url_for('movements', page=page) }}"
+          >{{ page }}</a
+        >{% endif %}{% endfor %} {% if records.has_next %}<a
+          href="{{ url_for('movements', page=records.next_num) }}"
+          >›</a
+        >{% endif %}
+      </nav>
+      {% endif %}
+    </main>
+  </body>
+</html>

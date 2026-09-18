@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Reportes de ventas</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+  </head>
+  <body>
+    <main class="container">
+      <div class="topbar">
+        <div class="titles">
+          <span class="eyebrow">Análisis</span>
+          <h1>Reportes de ventas</h1>
+        </div>
+        <a href="{{ url_for('dashboard') }}" class="btn">Volver</a>
+      </div>
+      <form method="GET" class="filter-bar">
+        <label
+          >Desde <input type="date" name="start" value="{{ start }}" /></label
+        ><label>Hasta <input type="date" name="end" value="{{ end }}" /></label
+        ><button class="btn-primary" type="submit">Actualizar</button>
+      </form>
+      <div class="metrics">
+        <div class="metric-card">
+          <p class="label">Ventas</p>
+          <p class="value">{{ sales_count }}</p>
+        </div>
+        <div class="metric-card">
+          <p class="label">Anulaciones</p>
+          <p class="value">{{ voided_count }}</p>
+        </div>
+        <div class="metric-card">
+          <p class="label">Unidades devueltas</p>
+          <p class="value">{{ returned_count }}</p>
+        </div>
+        <div class="metric-card">
+          <p class="label">Ingresos</p>
+          <p class="value">${{ '%.0f'|format(revenue) }}</p>
+        </div>
+        <div class="metric-card">
+          <p class="label">Ganancia estimada</p>
+          <p class="value">${{ '%.0f'|format(profit) }}</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Producto más vendido</th>
+              <th>Unidades</th>
+              <th>Ingresos</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for name, record in top_products %}
+            <tr>
+              <td>{{ name }}</td>
+              <td>{{ record.quantity }}</td>
+              <td>${{ '%.0f'|format(record.total) }}</td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="3" class="empty-row">
+                No hay ventas en este periodo.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </body>
+</html>

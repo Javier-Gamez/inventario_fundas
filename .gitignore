@@ -1,0 +1,22 @@
+# Entorno Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Datos y secretos locales — nunca deben subirse al repositorio
+inventario.db
+.secret_key
+credenciales_iniciales.txt
+.env
+backups/
+
+# Códigos de barras generados automáticamente (se regeneran al usar la app)
+static/labels/*.png
+!static/labels/.gitkeep
+
+# Editor / SO
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

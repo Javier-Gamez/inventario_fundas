@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Cierre de caja</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+  </head>
+  <body>
+    <main class="container narrow-page">
+      <div class="topbar">
+        <div class="titles">
+          <span class="eyebrow">Control diario</span>
+          <h1>Cierre de caja</h1>
+        </div>
+        <a href="{{ url_for('dashboard') }}" class="btn">Volver</a>
+      </div>
+      <form method="GET" class="filter-bar">
+        <label
+          >Fecha <input type="date" name="date" value="{{ selected }}" /></label
+        ><button class="btn-primary" type="submit">Consultar</button>
+      </form>
+      <div class="metrics">
+        <div class="metric-card">
+          <p class="label">Ventas válidas</p>
+          <p class="value">{{ sales_count }}</p>
+        </div>
+        <div class="metric-card">
+          <p class="label">Efectivo esperado</p>
+          <p class="value">${{ '%.2f'|format(expected_cash) }}</p>
+        </div>
+        <div class="metric-card">
+          <p class="label">Anulaciones</p>
+          <p class="value">{{ voided_count }}</p>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Conciliar efectivo</h2>
+        <p class="table-note">
+          Cuenta el dinero físico de la caja y compáralo con el importe
+          esperado.
+        </p>
+        <div class="field">
+          <label>Efectivo contado</label
+          ><input
+            id="cash-counted"
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="0.00"
+          />
+        </div>
+        <div class="change-box">
+          <span>Diferencia</span><strong id="difference">$0.00</strong>
+        </div>
+      </div>
+    </main>
+    <script>
+      const expected = {{ expected_cash|tojson }};
+      const counted = document.getElementById('cash-counted');
+      const difference = document.getElementById('difference');
+      counted.addEventListener('input', () => { difference.textContent = `$${(Number(counted.value || 0) - expected).toFixed(2)}`; });
+    </script>
+  </body>
+</html>

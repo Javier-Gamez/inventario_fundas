@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Nuevo producto</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+  </head>
+  <body>
+    <div class="container" style="max-width: 560px">
+      <div class="topbar">
+        <div class="titles">
+          <span class="eyebrow">Panel de administración</span>
+          <h1>Nuevo producto</h1>
+        </div>
+        <a href="{{ url_for('dashboard') }}" class="btn">← Volver</a>
+      </div>
+      {% with messages = get_flashed_messages(with_categories=true) %} {% for
+      category, message in messages %}
+      <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %} {% endwith %}
+
+      <div class="card">
+        <form method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="field">
+            <label>Nombre para mostrar</label>
+            <input
+              type="text"
+              name="name"
+              placeholder="Funda iPhone 13 - Transparente"
+              required
+            />
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label>Modelo de celular</label>
+              <input
+                type="text"
+                name="phone_model"
+                placeholder="iPhone 13"
+                required
+              />
+            </div>
+            <div class="field">
+              <label>Color / variante</label>
+              <input type="text" name="variant" placeholder="Transparente" />
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label>Costo</label>
+              <input type="number" step="0.01" name="cost" placeholder="80" />
+            </div>
+            <div class="field">
+              <label>Precio de venta</label>
+              <input
+                type="number"
+                step="0.01"
+                name="price"
+                placeholder="149"
+                required
+              />
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label>Stock inicial</label>
+              <input type="number" name="stock" placeholder="10" />
+            </div>
+            <div class="field">
+              <label>Alertar cuando el stock sea menor o igual a</label>
+              <input type="number" name="low_stock_threshold" value="5" />
+            </div>
+          </div>
+          <button
+            type="submit"
+            class="btn-primary"
+            style="width: 100%; margin-top: 8px"
+          >
+            Guardar y generar código de barras
+          </button>
+        </form>
+      </div>
+    </div>
+  </body>
+</html>
