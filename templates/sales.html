@@ -30,7 +30,6 @@
             <tr>
               <th>Ticket</th>
               <th>Fecha</th>
-              <th>Cajero</th>
               <th>Total</th>
               <th>Efectivo</th>
               <th>Cambio</th>
@@ -45,7 +44,6 @@
             <tr>
               <td class="sku">#{{ sale.id }}</td>
               <td>{{ sale.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
-              <td>{{ sale.cashier_name or '—' }}</td>
               <td>${{ '%.2f'|format(sale.total) }}</td>
               <td>${{ '%.2f'|format(sale.cash_received or 0) }}</td>
               <td>${{ '%.2f'|format(sale.change_amount or 0) }}</td>
@@ -113,7 +111,7 @@
             </tr>
             {% else %}
             <tr>
-              <td colspan="10" class="empty-row">Aún no hay ventas.</td>
+              <td colspan="9" class="empty-row">Aún no hay ventas.</td>
             </tr>
             {% endfor %}
           </tbody>

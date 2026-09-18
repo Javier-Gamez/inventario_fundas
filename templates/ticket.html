@@ -138,11 +138,6 @@
           <span>Fecha</span
           ><span>{{ sale.created_at.strftime('%d/%m/%Y %H:%M') }}</span>
         </div>
-        {% if sale.cashier_name %}
-        <div class="item-line">
-          <span>Cajero</span><span>{{ sale.cashier_name }}</span>
-        </div>
-        {% endif %}
         {% if sale.voided %}
         <div class="voided-note">
           <strong>VENTA ANULADA</strong><br />{{ sale.void_reason or 'Sin motivo

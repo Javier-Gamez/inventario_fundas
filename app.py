@@ -101,7 +101,6 @@ def ensure_schema():
             "voided_at": "DATETIME",
             "void_reason": "VARCHAR(200)",
             "void_source": "VARCHAR(20)",
-            "cashier_name": "VARCHAR(80)",
         },
         "sale_items": {"returned_quantity": "INTEGER NOT NULL DEFAULT 0"},
         "admin_users": {
@@ -871,13 +870,11 @@ def api_sell():
     cash_received = data.get("cash_received", 0)
     if not isinstance(cash_received, (int, float)) or cash_received < total:
         return jsonify({"error": "El efectivo recibido no cubre el total"}), 400
-    cashier_name = str(data.get("cashier_name") or "").strip()[:80]
     sale = Sale(
         total=total,
         payment_method=payment_method,
         cash_received=cash_received,
         change_amount=cash_received - total,
-        cashier_name=cashier_name,
     )
     db.session.add(sale)
     db.session.flush()

@@ -93,7 +93,6 @@ class Sale(db.Model):
     voided_at = db.Column(db.DateTime)
     void_reason = db.Column(db.String(200))
     void_source = db.Column(db.String(20))
-    cashier_name = db.Column(db.String(80))
 
     items = db.relationship("SaleItem", backref="sale", cascade="all, delete-orphan")
 
