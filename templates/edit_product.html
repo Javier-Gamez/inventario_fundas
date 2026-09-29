@@ -25,17 +25,22 @@
         <form method="POST">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
           <div class="field">
+            <label>Categoría</label>
+            <select name="category">
+              {% for cat in PRODUCT_CATEGORIES %}
+              <option value="{{ cat }}" {{ 'selected' if cat==product.category
+              else '' }}>{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
             <label>Nombre para mostrar</label
             ><input name="name" value="{{ product.name }}" required />
           </div>
           <div class="row-2">
             <div class="field">
-              <label>Modelo de celular</label
-              ><input
-                name="phone_model"
-                value="{{ product.phone_model }}"
-                required
-              />
+              <label>Modelo de celular (si aplica)</label
+              ><input name="phone_model" value="{{ product.phone_model }}" />
             </div>
             <div class="field">
               <label>Color / variante</label

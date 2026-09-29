@@ -1,8 +1,10 @@
 # Inventario de fundas
 
-Sistema de control de inventario para un negocio de venta de fundas de celular,
-con generación de códigos de barras internos, panel de administración protegido
-por login, y una pantalla de cobro separada para quien atiende el mostrador.
+Sistema de control de inventario para un negocio de venta de fundas de celular
+y accesorios (cargadores, cables, audífonos, protectores, power banks, etc.),
+con generación de códigos de barras internos, panel de administración
+protegido por login, y una pantalla de cobro separada para quien atiende el
+mostrador.
 
 ## Instalación
 
@@ -86,27 +88,34 @@ automáticamente.
   ajustes de stock, consultar movimientos, consultar ventas, anular
   cualquier venta (incluso antiguas), exportar CSV, crear respaldos, cambiar
   la contraseña e imprimir hojas de etiquetas.
-- **Cajero / mostrador** (sin login, pantalla `/cajero`): escanear o buscar
-  productos por nombre, ver el inventario en modo solo lectura (sin costos),
-  cobrar exclusivamente en efectivo, calcular el cambio, editar cantidades,
-  deshacer la última venta si hubo un error (solo dentro de los primeros 30
-  minutos; pasado ese tiempo debe pedírselo a un administrador) e imprimir
-  el ticket. Las cancelaciones exigen un motivo y quedan registradas con
-  fecha y origen. No puede agregar ni eliminar productos.
+- **Cajero / mostrador** (sin login, pantalla `/cajero`): escanear un código
+  de barras, filtrar el catálogo por categoría (fundas, cargadores, cables,
+  audífonos...) o por nombre, y tocar el producto para agregarlo a la venta
+  — sin necesidad de conocer el nombre exacto. Cobra exclusivamente en
+  efectivo, calcula el cambio, permite editar cantidades, deshacer la última
+  venta si hubo un error (solo dentro de los primeros 30 minutos; pasado ese
+  tiempo debe pedírselo a un administrador) e imprimir el ticket. Las
+  cancelaciones exigen un motivo y quedan registradas con fecha y origen. No
+  puede agregar ni eliminar productos ni ver costos.
 
 ## Flujo de uso típico
 
 1. **Dar de alta productos** (admin): panel → "Agregar producto" para uno a
    la vez, o "Importar productos CSV" para cargar el catálogo inicial de
-   golpe. En ambos casos se genera automáticamente el código interno (SKU) y
-   la imagen de código de barras.
+   golpe. Cada producto tiene una **categoría** (Funda, Protector de
+   pantalla, Cargador, Cable, Audífonos, Power bank, Otro accesorio); el
+   modelo de celular solo aplica a fundas/protectores y se puede dejar en
+   blanco para el resto. En ambos casos se genera automáticamente el código
+   interno (SKU, con un prefijo según la categoría) y la imagen de código de
+   barras.
 2. **Imprimir etiquetas** (admin): botón "Etiquetas" — hoja lista para pegar
-   en las fundas.
-3. **Vender** (cajero, en `/cajero`): escanea cada producto o búscalo por
-   nombre. El sistema arma el ticket y descuenta el stock al cobrar.
-   Si algo salió mal, "Deshacer venta" regresa el stock y anula la venta
-   (dentro de los primeros 30 minutos). "Imprimir ticket" abre una nota
-   lista para imprimir.
+   en cada artículo.
+3. **Vender** (cajero, en `/cajero`): escanea el código de barras, o navega
+   el catálogo por categoría/nombre y toca el producto para agregarlo. El
+   sistema arma el ticket y descuenta el stock al cobrar. Si algo salió mal,
+   "Deshacer venta" regresa el stock y anula la venta (dentro de los
+   primeros 30 minutos). "Imprimir ticket" abre una nota lista para
+   imprimir.
 4. **Reabastecer** (admin): junto a cada producto hay un botón rápido de
    "+ Entrada" para sumar stock cuando llega mercancía.
 5. **Eliminar un producto** (admin): botón "Eliminar" en la fila del producto
@@ -120,7 +129,7 @@ app.py                Rutas y lógica principal (Flask)
 wsgi.py                Punto de entrada para producción (waitress)
 auth.py                Protección de rutas de administrador (login_required)
 models.py              Modelos de base de datos (SQLite vía SQLAlchemy)
-barcode_gen.py         Generación de SKU y de la imagen del código de barras
+barcode_gen.py         Categorías de producto, generación de SKU y del código de barras
 templates/             Páginas HTML (login, dashboard, alta/importación de
                         producto, etiquetas, cobro, ticket, etc.)
 static/css/            Estilos

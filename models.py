@@ -23,14 +23,20 @@ class AdminUser(db.Model):
 
 
 class Product(db.Model):
-    """Una variante vendible: modelo de celular + color/tipo específico."""
+    """Un artículo vendible: una funda, o cualquier otro accesorio.
+
+    ``phone_model`` solo aplica a categorías ligadas a un modelo de celular
+    (fundas, protectores); para accesorios genéricos (cables, audífonos...)
+    queda en cadena vacía.
+    """
 
     __tablename__ = "products"
 
     id = db.Column(db.Integer, primary_key=True)
     sku = db.Column(db.String(40), unique=True, nullable=False, index=True)
     name = db.Column(db.String(200), nullable=False)
-    phone_model = db.Column(db.String(100), nullable=False)
+    category = db.Column(db.String(60), nullable=False, default="Funda")
+    phone_model = db.Column(db.String(100), nullable=False, default="")
     variant = db.Column(db.String(100))  # color / material / tipo
     cost = db.Column(db.Float, default=0)
     price = db.Column(db.Float, nullable=False)
@@ -44,6 +50,7 @@ class Product(db.Model):
             "id": self.id,
             "sku": self.sku,
             "name": self.name,
+            "category": self.category,
             "phone_model": self.phone_model,
             "variant": self.variant,
             "cost": self.cost,

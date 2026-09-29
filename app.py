@@ -18,7 +18,13 @@ from flask import (
 )
 from sqlalchemy import text
 from models import db, Product, InventoryMovement, Sale, SaleItem, AdminUser
-from barcode_gen import generate_sku, generate_barcode_image
+from barcode_gen import (
+    PRODUCT_CATEGORIES,
+    DEFAULT_CATEGORY,
+    generate_sku,
+    generate_barcode_image,
+    normalize_category,
+)
 from auth import login_required
 
 load_dotenv()
@@ -106,6 +112,9 @@ def ensure_schema():
         "admin_users": {
             "must_change_password": "BOOLEAN NOT NULL DEFAULT 1",
         },
+        "products": {
+            "category": "VARCHAR(60) NOT NULL DEFAULT 'Funda'",
+        },
     }
     with db.engine.begin() as connection:
         for table, fields in columns.items():
@@ -139,7 +148,7 @@ def validate_csrf():
 
 @app.context_processor
 def inject_csrf_token():
-    return {"csrf_token": csrf_token}
+    return {"csrf_token": csrf_token, "PRODUCT_CATEGORIES": PRODUCT_CATEGORIES}
 
 
 with app.app_context():
@@ -256,6 +265,7 @@ def change_password():
 def dashboard():
     query = request.args.get("q", "").strip()
     status_filter = request.args.get("status", "todos")
+    category_filter = request.args.get("category", "todas")
     page = max(request.args.get("page", 1, type=int), 1)
     products_q = Product.query.filter_by(active=True)
     if query:
@@ -267,6 +277,8 @@ def dashboard():
                 Product.sku.ilike(like),
             )
         )
+    if category_filter != "todas":
+        products_q = products_q.filter(Product.category == category_filter)
     if status_filter == "agotado":
         products_q = products_q.filter(Product.stock <= 0)
     elif status_filter == "bajo":
@@ -305,6 +317,7 @@ def dashboard():
         profit_today=profit_today,
         query=query,
         status_filter=status_filter,
+        category_filter=category_filter,
     )
 
 
@@ -315,7 +328,9 @@ def new_product():
         if request.form.get("csrf_token") != session.get("csrf_token"):
             flash("Solicitud no autorizada.", "error")
             return redirect(url_for("new_product"))
-        phone_model = request.form["phone_model"].strip()
+        category = request.form.get("category", "")
+        category = category if category in PRODUCT_CATEGORIES else DEFAULT_CATEGORY
+        phone_model = request.form.get("phone_model", "").strip()
         variant = request.form.get("variant", "").strip()
         name = request.form["name"].strip()
         cost = float(request.form.get("cost") or 0)
@@ -326,22 +341,28 @@ def new_product():
         if cost < 0 or price <= 0 or stock < 0 or threshold < 0:
             flash("Costo, precio y existencias deben tener valores válidos.", "error")
             return render_template("new_product.html")
-        duplicate = Product.query.filter_by(
-            phone_model=phone_model, variant=variant, active=True
-        ).first()
+        if phone_model:
+            duplicate = Product.query.filter_by(
+                phone_model=phone_model, variant=variant, active=True
+            ).first()
+        else:
+            duplicate = Product.query.filter_by(
+                phone_model="", name=name, variant=variant, active=True
+            ).first()
         if duplicate:
-            flash("Ya existe un producto activo con ese modelo y variante.", "error")
+            flash("Ya existe un producto activo con esos mismos datos.", "error")
             return render_template("new_product.html")
 
         running_number = Product.query.count() + 1
-        sku = generate_sku(phone_model, variant, running_number)
+        sku = generate_sku(category, phone_model, variant, running_number)
         while Product.query.filter_by(sku=sku).first():
             running_number += 1
-            sku = generate_sku(phone_model, variant, running_number)
+            sku = generate_sku(category, phone_model, variant, running_number)
 
         product = Product(
             sku=sku,
             name=name,
+            category=category,
             phone_model=phone_model,
             variant=variant,
             cost=cost,
@@ -389,9 +410,9 @@ def import_products():
 
         reader = csv.DictReader(io.StringIO(content))
         fieldnames = {f.strip().lower() for f in (reader.fieldnames or [])}
-        if not {"nombre", "modelo"}.issubset(fieldnames):
+        if "nombre" not in fieldnames:
             flash(
-                "El CSV debe incluir al menos las columnas 'nombre' y 'modelo'.",
+                "El CSV debe incluir al menos la columna 'nombre'.",
                 "error",
             )
             return redirect(url_for("import_products"))
@@ -401,9 +422,10 @@ def import_products():
         for row in reader:
             row = {k.strip().lower(): (v or "").strip() for k, v in row.items()}
             name = row.get("nombre", "")
+            category = normalize_category(row.get("categoria", ""))
             phone_model = row.get("modelo", "")
             variant = row.get("variante", "")
-            if not name or not phone_model:
+            if not name:
                 skipped += 1
                 continue
             try:
@@ -417,21 +439,27 @@ def import_products():
             if cost < 0 or price <= 0 or stock < 0 or threshold < 0:
                 skipped += 1
                 continue
-            duplicate = Product.query.filter_by(
-                phone_model=phone_model, variant=variant, active=True
-            ).first()
+            if phone_model:
+                duplicate = Product.query.filter_by(
+                    phone_model=phone_model, variant=variant, active=True
+                ).first()
+            else:
+                duplicate = Product.query.filter_by(
+                    phone_model="", name=name, variant=variant, active=True
+                ).first()
             if duplicate:
                 skipped += 1
                 continue
 
-            sku = generate_sku(phone_model, variant, running_number)
+            sku = generate_sku(category, phone_model, variant, running_number)
             while Product.query.filter_by(sku=sku).first():
                 running_number += 1
-                sku = generate_sku(phone_model, variant, running_number)
+                sku = generate_sku(category, phone_model, variant, running_number)
 
             product = Product(
                 sku=sku,
                 name=name,
+                category=category,
                 phone_model=phone_model,
                 variant=variant,
                 cost=cost,
@@ -472,14 +500,26 @@ def edit_product(product_id):
         if request.form.get("csrf_token") != session.get("csrf_token"):
             flash("Solicitud no autorizada.", "error")
             return redirect(url_for("edit_product", product_id=product.id))
-        phone_model = request.form["phone_model"].strip()
+        category = request.form.get("category", "")
+        category = category if category in PRODUCT_CATEGORIES else product.category
+        phone_model = request.form.get("phone_model", "").strip()
         variant = request.form.get("variant", "").strip()
-        duplicate = Product.query.filter(
-            Product.id != product.id,
-            Product.phone_model == phone_model,
-            Product.variant == variant,
-            Product.active.is_(True),
-        ).first()
+        name = request.form["name"].strip()
+        if phone_model:
+            duplicate = Product.query.filter(
+                Product.id != product.id,
+                Product.phone_model == phone_model,
+                Product.variant == variant,
+                Product.active.is_(True),
+            ).first()
+        else:
+            duplicate = Product.query.filter(
+                Product.id != product.id,
+                Product.phone_model == "",
+                Product.name == name,
+                Product.variant == variant,
+                Product.active.is_(True),
+            ).first()
         try:
             cost = float(request.form.get("cost") or 0)
             price = float(request.form["price"])
@@ -494,7 +534,8 @@ def edit_product(product_id):
         if duplicate or cost < 0 or price <= 0 or threshold < 0:
             flash("Datos inválidos o producto duplicado.", "error")
         else:
-            product.name = request.form["name"].strip()
+            product.name = name
+            product.category = category
             product.phone_model = phone_model
             product.variant = variant
             product.cost = cost
@@ -723,13 +764,24 @@ def export_inventory():
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(
-        ["SKU", "Nombre", "Modelo", "Variante", "Costo", "Precio", "Stock", "Estado"]
+        [
+            "SKU",
+            "Nombre",
+            "Categoría",
+            "Modelo",
+            "Variante",
+            "Costo",
+            "Precio",
+            "Stock",
+            "Estado",
+        ]
     )
     for product in Product.query.filter_by(active=True).order_by(Product.name):
         writer.writerow(
             [
                 product.sku,
                 product.name,
+                product.category,
                 product.phone_model,
                 product.variant or "",
                 product.cost,
@@ -826,8 +878,10 @@ def api_inventory_readonly():
     return jsonify(
         [
             {
+                "id": p.id,
                 "name": p.name,
                 "sku": p.sku,
+                "category": p.category,
                 "stock": p.stock,
                 "price": p.price,
                 "status": p.status(),

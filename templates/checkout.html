@@ -9,21 +9,20 @@
     />
     <style>
       body {
-        display: flex;
-        align-items: flex-start;
-        justify-content: center;
+        display: block;
         min-height: 100vh;
-        padding: 40px 16px;
+        padding: 32px 16px 60px;
       }
       .pos-shell {
-        width: 560px;
-        max-width: 100%;
+        width: 100%;
+        max-width: 1080px;
+        margin: 0 auto;
       }
       .pos-header {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 18px;
+        margin-bottom: 10px;
       }
       .pos-header .titles {
         display: flex;
@@ -47,14 +46,6 @@
         font-size: 11px;
       }
 
-      .ticket {
-        background: var(--surface);
-        border-radius: var(--radius-lg);
-        padding: 26px;
-        border: 1px solid var(--line);
-        box-shadow: var(--shadow-md);
-      }
-
       .pos-steps {
         display: flex;
         flex-wrap: wrap;
@@ -64,6 +55,33 @@
         font-size: 11px;
         font-family: var(--font-mono);
         color: var(--ink-soft);
+      }
+
+      .pos-layout {
+        display: grid;
+        grid-template-columns: 1.35fr 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+      @media (max-width: 860px) {
+        .pos-layout {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* ---------- Catálogo ---------- */
+      .catalog-panel {
+        background: var(--surface);
+        border-radius: var(--radius-lg);
+        padding: 22px;
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow-md);
+      }
+      .catalog-panel h2 {
+        font-size: 14px;
+        margin: 0 0 12px;
+        color: var(--ink-soft);
+        font-weight: 500;
       }
 
       .scan-field {
@@ -84,36 +102,116 @@
         font-size: 15px;
       }
 
-      .name-search {
-        position: relative;
+      .catalog-search {
+        margin-bottom: 12px;
+      }
+      .catalog-search input {
+        width: 100%;
+      }
+
+      .category-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
         margin-bottom: 16px;
       }
-      .suggestions {
-        position: absolute;
-        top: 46px;
-        left: 0;
-        right: 0;
-        background: var(--surface);
+      .chip {
         border: 1px solid var(--line);
-        border-radius: var(--radius);
-        overflow: hidden;
-        z-index: 5;
-        box-shadow: var(--shadow-md);
-      }
-      .suggestions .item {
-        padding: 10px 14px;
-        cursor: pointer;
-        font-size: 13px;
-        display: flex;
-        justify-content: space-between;
-      }
-      .suggestions .item:hover {
         background: var(--surface-sunken);
-      }
-      .suggestions .item .stock-tag {
         color: var(--ink-soft);
+        border-radius: 999px;
+        padding: 7px 14px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        height: auto;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      }
+      .chip:hover {
+        border-color: var(--primary);
+      }
+      .chip.active {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--primary-ink);
+      }
+
+      .product-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+        gap: 10px;
+        max-height: 460px;
+        overflow-y: auto;
+        padding-right: 2px;
+      }
+      .product-grid.locked {
+        opacity: 0.5;
+        pointer-events: none;
+      }
+      .product-tile {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        text-align: left;
+        border: 1px solid var(--line);
+        background: var(--surface-sunken);
+        border-radius: var(--radius);
+        padding: 12px;
+        cursor: pointer;
+        height: auto;
+        transition: border-color 0.15s ease, transform 0.05s ease;
+      }
+      .product-tile:hover {
+        border-color: var(--primary);
+      }
+      .product-tile:active {
+        transform: scale(0.97);
+      }
+      .product-tile:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .tile-name {
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.25;
+      }
+      .tile-price {
+        font-family: var(--font-display);
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .tile-stock {
         font-family: var(--font-mono);
-        font-size: 11px;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+        color: var(--ink-soft);
+      }
+      .tile-stock.bajo {
+        color: var(--warning-ink);
+      }
+      .tile-stock.agotado {
+        color: var(--danger-ink);
+      }
+      .grid-empty {
+        grid-column: 1 / -1;
+        text-align: center;
+        color: var(--ink-soft);
+        font-size: 13px;
+        padding: 30px 0;
+      }
+
+      /* ---------- Ticket ---------- */
+      .ticket {
+        background: var(--surface);
+        border-radius: var(--radius-lg);
+        padding: 22px;
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow-md);
+        position: sticky;
+        top: 20px;
       }
 
       #status {
@@ -189,7 +287,7 @@
         display: flex;
         justify-content: space-between;
         align-items: baseline;
-        font-size: 34px;
+        font-size: 32px;
         font-weight: 600;
         margin-top: 8px;
         font-family: var(--font-display);
@@ -253,7 +351,7 @@
 
       .cash-only {
         text-align: center;
-        margin-top: 16px;
+        margin-top: 20px;
         color: var(--ink-soft);
         font-size: 11px;
         font-family: var(--font-mono);
@@ -276,7 +374,7 @@
       .modal {
         background: var(--surface);
         border-radius: var(--radius-lg);
-        width: 420px;
+        width: 400px;
         max-width: 100%;
         max-height: 80vh;
         display: flex;
@@ -307,28 +405,14 @@
         overflow-y: auto;
         padding: 8px 0;
       }
-      .inv-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 10px 20px;
-        font-size: 13px;
-      }
-      .inv-row:hover {
-        background: var(--surface-sunken);
-      }
-      .inv-row .n {
-        font-weight: 500;
-      }
-      .inv-row .s {
-        font-family: var(--font-mono);
-        font-size: 12px;
-        color: var(--ink-soft);
-      }
 
       @media (max-width: 520px) {
+        .ticket,
+        .catalog-panel {
+          padding: 18px;
+        }
         .ticket {
-          padding: 20px;
+          position: static;
         }
         .cash-box {
           grid-template-columns: 1fr;
@@ -355,116 +439,112 @@
         <div>
           <span class="pos-kicker">CAJA ACTIVA</span>
           <button id="theme-toggle" class="btn" type="button">Tema</button>
-          <button id="open-inventory" class="btn">Ver inventario</button>
         </div>
       </div>
 
-      <div class="ticket">
-        <p class="pos-steps">
-          <span>① Escanea o busca el producto</span>
-          <span>② Revisa cantidades</span>
-          <span>③ Escribe el efectivo recibido</span>
-          <span>④ Cobrar</span>
-        </p>
+      <p class="pos-steps">
+        <span>① Escanea, filtra o toca un producto</span>
+        <span>② Revisa cantidades</span>
+        <span>③ Escribe el efectivo recibido</span>
+        <span>④ Cobrar</span>
+      </p>
 
-        <div class="scan-field">
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <rect x="3" y="5" width="2" height="14" />
-            <rect x="7" y="5" width="1" height="14" />
-            <rect x="10" y="5" width="2" height="14" />
-            <rect x="14" y="5" width="1" height="14" />
-            <rect x="17" y="5" width="2" height="14" />
-            <rect x="21" y="5" width="1" height="14" />
-          </svg>
-          <input
-            type="text"
-            id="scan-input"
-            placeholder="Escanea el código de barras..."
-            autofocus
-          />
-        </div>
-
-        <div class="name-search">
-          <input
-            type="text"
-            id="name-input"
-            placeholder="O busca un producto por nombre..."
-          />
-          <div id="suggestions" class="suggestions" style="display: none"></div>
-        </div>
-
-        <div id="status"></div>
-
-        <div id="cart-list"></div>
-        <div id="cart-empty" class="cart-empty">
-          Aún no hay artículos escaneados.
-        </div>
-
-        <div class="totals">
-          <div class="line">
-            <span>Artículos</span><span id="item-count">0</span>
-          </div>
-          <div class="total"><span>Total</span><span id="total">$0</span></div>
-        </div>
-
-        <div class="cash-box">
-          <div>
-            <label for="cash-received">Efectivo recibido</label>
+      <div class="pos-layout">
+        <div class="catalog-panel">
+          <div class="scan-field">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <rect x="3" y="5" width="2" height="14" />
+              <rect x="7" y="5" width="1" height="14" />
+              <rect x="10" y="5" width="2" height="14" />
+              <rect x="14" y="5" width="1" height="14" />
+              <rect x="17" y="5" width="2" height="14" />
+              <rect x="21" y="5" width="1" height="14" />
+            </svg>
             <input
-              type="number"
-              id="cash-received"
-              min="0"
-              step="1"
-              placeholder="$0"
+              type="text"
+              id="scan-input"
+              placeholder="Escanea el código de barras..."
+              autofocus
             />
           </div>
-          <div class="change-box">
-            <span>Cambio</span>
-            <strong id="change-amount">$0</strong>
+
+          <div class="catalog-search">
+            <input
+              type="text"
+              id="catalog-search-input"
+              placeholder="Filtrar catálogo por nombre..."
+            />
           </div>
+
+          <div id="category-chips" class="category-chips"></div>
+
+          <div id="product-grid" class="product-grid"></div>
         </div>
 
-        <button id="charge-btn" class="btn-accent" style="width: 100%" disabled>
-          Cobrar
-        </button>
+        <div class="ticket">
+          <div id="status"></div>
 
-        <div id="after-sale" class="after-sale">
-          <div class="row">
-            <button id="print-btn" class="btn-primary">Imprimir ticket</button>
-            <button
-              id="undo-btn"
-              class="btn-danger-ghost"
-              style="border: 1px solid var(--line)"
-            >
-              Deshacer venta
-            </button>
+          <div id="cart-list"></div>
+          <div id="cart-empty" class="cart-empty">
+            Aún no hay artículos escaneados.
           </div>
-          <button id="new-sale-btn" class="btn">Nueva venta</button>
+
+          <div class="totals">
+            <div class="line">
+              <span>Artículos</span><span id="item-count">0</span>
+            </div>
+            <div class="total"><span>Total</span><span id="total">$0</span></div>
+          </div>
+
+          <div class="cash-box">
+            <div>
+              <label for="cash-received">Efectivo recibido</label>
+              <input
+                type="number"
+                id="cash-received"
+                min="0"
+                step="1"
+                placeholder="$0"
+              />
+            </div>
+            <div class="change-box">
+              <span>Cambio</span>
+              <strong id="change-amount">$0</strong>
+            </div>
+          </div>
+
+          <button id="charge-btn" class="btn-accent" style="width: 100%" disabled>
+            Cobrar
+          </button>
+
+          <div id="after-sale" class="after-sale">
+            <div class="row">
+              <button id="print-btn" class="btn-primary">Imprimir ticket</button>
+              <button
+                id="undo-btn"
+                class="btn-danger-ghost"
+                style="border: 1px solid var(--line)"
+              >
+                Deshacer venta
+              </button>
+            </div>
+            <button id="new-sale-btn" class="btn">Nueva venta</button>
+          </div>
         </div>
       </div>
 
       <p class="cash-only">Punto de venta independiente · Solo efectivo</p>
     </div>
 
-    <div id="modal-backdrop" class="modal-backdrop">
-      <div class="modal">
-        <div class="modal-head">
-          <h2>Inventario actual</h2>
-          <button id="close-inventory">&times;</button>
-        </div>
-        <div id="modal-body" class="modal-body"></div>
-      </div>
-    </div>
-
     <div id="void-modal-backdrop" class="modal-backdrop">
-      <div class="modal" style="width: 400px">
+      <div class="modal">
         <div class="modal-head">
           <h2>Anular venta #<span id="void-sale-id"></span></h2>
           <button type="button" id="close-void-modal">&times;</button>
@@ -513,14 +593,23 @@
         );
       });
       const scanInput = document.getElementById("scan-input");
-      const nameInput = document.getElementById("name-input");
-      const suggestionsBox = document.getElementById("suggestions");
+      const catalogSearchInput = document.getElementById("catalog-search-input");
+      const chipsContainer = document.getElementById("category-chips");
+      const gridContainer = document.getElementById("product-grid");
       const statusEl = document.getElementById("status");
       const chargeBtn = document.getElementById("charge-btn");
       const afterSale = document.getElementById("after-sale");
       const cashReceivedInput = document.getElementById("cash-received");
       let lastSaleId = null;
-      let searchTimer = null;
+      let catalog = [];
+      let activeCategory = "Todos";
+      let searchText = "";
+
+      function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+      }
 
       function beep(success) {
         try {
@@ -542,6 +631,75 @@
         statusEl.textContent = msg || "";
         statusEl.className = type || "";
       }
+
+      // ---------- Catálogo: categorías + cuadrícula de productos ----------
+
+      async function loadCatalog() {
+        try {
+          const res = await fetch("/api/inventario");
+          catalog = await res.json();
+        } catch (err) {
+          catalog = [];
+        }
+        renderCategoryChips();
+        renderGrid();
+      }
+
+      function renderCategoryChips() {
+        const categories = ["Todos", ...new Set(catalog.map((p) => p.category))];
+        if (!categories.includes(activeCategory)) activeCategory = "Todos";
+        chipsContainer.innerHTML = "";
+        categories.forEach((cat) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip" + (cat === activeCategory ? " active" : "");
+          btn.textContent = cat;
+          btn.addEventListener("click", () => {
+            activeCategory = cat;
+            renderCategoryChips();
+            renderGrid();
+          });
+          chipsContainer.appendChild(btn);
+        });
+      }
+
+      function renderGrid() {
+        const filtered = catalog.filter((p) => {
+          const matchesCategory =
+            activeCategory === "Todos" || p.category === activeCategory;
+          const matchesSearch =
+            !searchText || p.name.toLowerCase().includes(searchText);
+          return matchesCategory && matchesSearch;
+        });
+        gridContainer.innerHTML = "";
+        if (filtered.length === 0) {
+          gridContainer.innerHTML =
+            '<p class="grid-empty">No hay productos que coincidan.</p>';
+          return;
+        }
+        filtered.forEach((p) => {
+          const tile = document.createElement("button");
+          tile.type = "button";
+          tile.className = "product-tile";
+          tile.disabled = p.status === "agotado";
+          const stockLabel =
+            p.status === "agotado" ? "Agotado" : `${p.stock} disponibles`;
+          tile.innerHTML = `
+            <span class="tile-name">${escapeHtml(p.name)}</span>
+            <span class="tile-price">$${p.price.toFixed(0)}</span>
+            <span class="tile-stock ${p.status}">${stockLabel}</span>
+          `;
+          tile.addEventListener("click", () => addToCart(p));
+          gridContainer.appendChild(tile);
+        });
+      }
+
+      catalogSearchInput.addEventListener("input", () => {
+        searchText = catalogSearchInput.value.trim().toLowerCase();
+        renderGrid();
+      });
+
+      // ---------- Carrito ----------
 
       function addToCart(product) {
         if (cart[product.sku]) {
@@ -581,47 +739,6 @@
         }
       });
 
-      nameInput.addEventListener("input", () => {
-        clearTimeout(searchTimer);
-        const q = nameInput.value.trim();
-        if (!q) {
-          suggestionsBox.style.display = "none";
-          return;
-        }
-        searchTimer = setTimeout(async () => {
-          const res = await fetch(
-            `/api/buscar-nombre?q=${encodeURIComponent(q)}`,
-          );
-          const results = await res.json();
-          if (results.length === 0) {
-            suggestionsBox.style.display = "none";
-            return;
-          }
-          suggestionsBox.innerHTML = "";
-          results.forEach((p) => {
-            const div = document.createElement("div");
-            div.className = "item";
-            div.innerHTML = `<span>${p.name}</span><span class="stock-tag">stock ${p.stock}</span>`;
-            div.addEventListener("click", () => {
-              addToCart(p);
-              nameInput.value = "";
-              suggestionsBox.style.display = "none";
-            });
-            suggestionsBox.appendChild(div);
-          });
-          suggestionsBox.style.display = "block";
-        }, 250);
-      });
-
-      document.addEventListener("click", (e) => {
-        if (
-          !nameInput.contains(e.target) &&
-          !suggestionsBox.contains(e.target)
-        ) {
-          suggestionsBox.style.display = "none";
-        }
-      });
-
       function render() {
         const list = document.getElementById("cart-list");
         const empty = document.getElementById("cart-empty");
@@ -641,7 +758,7 @@
           div.className = "cart-item";
           div.innerHTML = `
           <div>
-            <p class="name">${entry.product.name}</p>
+            <p class="name">${escapeHtml(entry.product.name)}</p>
             <p class="detail">$${entry.product.price.toFixed(0)} x ${entry.quantity}</p>
           </div>
           <div class="cart-actions">
@@ -693,8 +810,9 @@
 
       function setSaleLocked(locked) {
         scanInput.disabled = locked;
-        nameInput.disabled = locked;
+        catalogSearchInput.disabled = locked;
         cashReceivedInput.disabled = locked;
+        gridContainer.classList.toggle("locked", locked);
         document
           .querySelectorAll(".quantity-controls button")
           .forEach((btn) => (btn.disabled = locked));
@@ -707,8 +825,6 @@
         } else if (event.key === "Escape") {
           if (voidModalBackdrop.classList.contains("visible")) {
             closeVoidModal();
-          } else if (modalBackdrop.classList.contains("visible")) {
-            modalBackdrop.classList.remove("visible");
           } else {
             resetSale();
             setStatus("");
@@ -759,6 +875,7 @@
         // el efectivo/cambio en pantalla para que el cajero pueda dar el
         // vuelto correcto antes de iniciar una venta nueva.
         setSaleLocked(true);
+        loadCatalog();
       });
 
       document.getElementById("print-btn").addEventListener("click", () => {
@@ -837,51 +954,10 @@
         chargeBtn.style.display = "";
         afterSale.classList.remove("visible");
         scanInput.focus();
+        loadCatalog();
       }
 
-      // ---------- Inventario de solo lectura ----------
-      const modalBackdrop = document.getElementById("modal-backdrop");
-      document
-        .getElementById("open-inventory")
-        .addEventListener("click", async () => {
-          const res = await fetch("/api/inventario");
-          const items = await res.json();
-          const body = document.getElementById("modal-body");
-          body.innerHTML = "";
-          if (items.length === 0) {
-            body.innerHTML = `<p style="padding:20px; color:var(--ink-soft); font-size:13px;">No hay productos registrados.</p>`;
-          }
-          items.forEach((p) => {
-            const div = document.createElement("div");
-            div.className = "inv-row";
-            const badgeColor =
-              p.status === "ok"
-                ? "var(--success-ink)"
-                : p.status === "bajo"
-                  ? "var(--warning-ink)"
-                  : "var(--danger-ink)";
-            div.innerHTML = `
-          <div>
-            <p class="n">${p.name}</p>
-            <p class="s">${p.sku}</p>
-          </div>
-          <div style="text-align:right;">
-            <p style="margin:0; font-weight:600;">$${p.price.toFixed(0)}</p>
-            <p style="margin:0; font-size:12px; color:${badgeColor};">${p.stock} en stock</p>
-          </div>`;
-            body.appendChild(div);
-          });
-          modalBackdrop.classList.add("visible");
-        });
-      document
-        .getElementById("close-inventory")
-        .addEventListener("click", () => {
-          modalBackdrop.classList.remove("visible");
-        });
-      modalBackdrop.addEventListener("click", (e) => {
-        if (e.target === modalBackdrop)
-          modalBackdrop.classList.remove("visible");
-      });
+      loadCatalog();
     </script>
   </body>
 </html>

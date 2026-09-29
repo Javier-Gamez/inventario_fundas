@@ -26,6 +26,14 @@
         <form method="POST">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
           <div class="field">
+            <label>Categoría</label>
+            <select name="category">
+              {% for cat in PRODUCT_CATEGORIES %}
+              <option value="{{ cat }}">{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
             <label>Nombre para mostrar</label>
             <input
               type="text"
@@ -36,12 +44,11 @@
           </div>
           <div class="row-2">
             <div class="field">
-              <label>Modelo de celular</label>
+              <label>Modelo de celular (si aplica)</label>
               <input
                 type="text"
                 name="phone_model"
                 placeholder="iPhone 13"
-                required
               />
             </div>
             <div class="field">

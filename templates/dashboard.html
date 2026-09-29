@@ -2,7 +2,7 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <title>Inventario de fundas</title>
+    <title>Inventario de fundas y accesorios</title>
     <link
       rel="stylesheet"
       href="{{ url_for('static', filename='css/style.css') }}"
@@ -13,7 +13,7 @@
       <div class="topbar">
         <div class="titles">
           <span class="eyebrow">Panel de administración</span>
-          <h1>Inventario de fundas</h1>
+          <h1>Inventario de fundas y accesorios</h1>
         </div>
         <div class="topbar-actions">
           <span class="admin-chip">{{ session.get('admin_username') }}</span>
@@ -97,13 +97,27 @@
           />
         </div>
         <select
+          name="category"
+          aria-label="Filtrar por categoría"
+          onchange="this.form.submit()"
+        >
+          <option value="todas">Todas las categorías</option>
+          {% for cat in PRODUCT_CATEGORIES %}
+          <option value="{{ cat }}" {{ 'selected' if cat==category_filter else
+          '' }}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+        <select
           name="status"
           aria-label="Filtrar por estado"
           onchange="this.form.submit()"
         >
-          <option value="todos">Todos los estados</option>
-          <option value="bajo">Stock bajo</option>
-          <option value="agotado">Agotados</option>
+          <option value="todos" {{ 'selected' if status_filter=='todos' else
+          '' }}>Todos los estados</option>
+          <option value="bajo" {{ 'selected' if status_filter=='bajo' else ''
+          }}>Stock bajo</option>
+          <option value="agotado" {{ 'selected' if status_filter=='agotado'
+          else '' }}>Agotados</option>
         </select>
       </form>
 
@@ -122,6 +136,7 @@
           <thead>
             <tr>
               <th>Producto</th>
+              <th>Categoría</th>
               <th>SKU</th>
               <th style="text-align: right">Stock</th>
               <th style="text-align: right">Precio</th>
@@ -135,6 +150,7 @@
             {% for p in products %}
             <tr>
               <td>{{ p.name }}</td>
+              <td><span class="table-note">{{ p.category }}</span></td>
               <td class="sku">{{ p.sku }}</td>
               <td style="text-align: right">{{ p.stock }}</td>
               <td style="text-align: right">${{ "%.0f"|format(p.price) }}</td>
@@ -198,7 +214,7 @@
             </tr>
             {% else %}
             <tr class="empty-row">
-              <td colspan="8">
+              <td colspan="9">
                 {% if query %}No hay productos que coincidan con "{{ query
                 }}".{% else %}Aún no hay productos. Agrega el primero.{% endif
                 %}
@@ -211,14 +227,14 @@
       {% if products.pages > 1 %}
       <nav class="pagination">
         {% if products.has_prev %}<a
-          href="{{ url_for('dashboard', page=products.prev_num, q=query, status=status_filter) }}"
+          href="{{ url_for('dashboard', page=products.prev_num, q=query, status=status_filter, category=category_filter) }}"
           >‹</a
         >{% endif %} {% for page in products.iter_pages() %}{% if page %}<a
           class="{{ 'active' if page == products.page else '' }}"
-          href="{{ url_for('dashboard', page=page, q=query, status=status_filter) }}"
+          href="{{ url_for('dashboard', page=page, q=query, status=status_filter, category=category_filter) }}"
           >{{ page }}</a
         >{% endif %}{% endfor %} {% if products.has_next %}<a
-          href="{{ url_for('dashboard', page=products.next_num, q=query, status=status_filter) }}"
+          href="{{ url_for('dashboard', page=products.next_num, q=query, status=status_filter, category=category_filter) }}"
           >›</a
         >{% endif %}
       </nav>

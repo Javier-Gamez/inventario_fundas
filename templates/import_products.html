@@ -29,7 +29,14 @@
         </p>
         <ul style="font-size: 13px; color: var(--ink-soft); margin: 0 0 20px; padding-left: 18px">
           <li><strong>nombre</strong> (obligatorio) — nombre para mostrar</li>
-          <li><strong>modelo</strong> (obligatorio) — modelo de celular</li>
+          <li>
+            <strong>categoria</strong> — una de: {{ PRODUCT_CATEGORIES|join(", ") }}.
+            Si se omite o no coincide, se usa "Otro accesorio".
+          </li>
+          <li>
+            <strong>modelo</strong> — modelo de celular (solo aplica a fundas
+            y protectores; se puede dejar vacío para otros accesorios)
+          </li>
           <li><strong>variante</strong> — color / material / tipo</li>
           <li><strong>costo</strong> — costo unitario (opcional, default 0)</li>
           <li><strong>precio</strong> (obligatorio, mayor a 0)</li>
@@ -39,7 +46,8 @@
         <p class="table-note" style="margin-bottom: 20px">
           El SKU y el código de barras se generan automáticamente para cada
           fila. Las filas con datos inválidos o que dupliquen un producto
-          activo existente (mismo modelo + variante) se omiten.
+          activo existente (mismo modelo + variante, o mismo nombre +
+          variante si no hay modelo) se omiten.
         </p>
         <form method="POST" enctype="multipart/form-data">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
