@@ -164,7 +164,8 @@ credenciales_iniciales.txt  Contraseña inicial del admin (no se sube a git)
   variante (o en categoría, nombre y variante cuando no tienen modelo). Una
   funda y un protector del mismo modelo y color son productos distintos.
 - Las ventas y anulaciones requieren el token CSRF de la sesión del cajero.
-- La devolución parcial está disponible desde el historial de ventas; la
+- La devolución parcial solo la puede registrar un administrador, desde el
+  historial de ventas; el mostrador solo puede deshacer una venta reciente. La
   anulación completa de cualquier venta está disponible desde el panel admin.
 - Las ventas no se borran: una cancelación conserva el ticket y marca su estado.
 - El reporte y el cierre de caja excluyen ventas anuladas y descuentan devoluciones.

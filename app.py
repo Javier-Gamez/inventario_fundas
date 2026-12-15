@@ -1019,6 +1019,10 @@ def api_undo_sale(sale_id):
 
 @app.route("/api/devolver/<int:sale_id>/<int:item_id>", methods=["POST"])
 def api_return_item(sale_id, item_id):
+    # Las devoluciones parciales las hace solo un administrador (desde el
+    # historial de ventas). El mostrador solo puede deshacer una venta reciente.
+    if not session.get("is_admin"):
+        return jsonify({"error": "Solo un administrador puede registrar devoluciones"}), 403
     csrf_error = validate_csrf()
     if csrf_error:
         return csrf_error

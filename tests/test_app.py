@@ -1,5 +1,5 @@
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 
 from flask import template_rendered
 
@@ -131,3 +131,77 @@ def test_el_ticket_muestra_la_hora_local(app, admin):
     respuesta = admin.get(f"/ticket/{venta.id}")
 
     assert "14/12/2026 20:30" in respuesta.get_data(as_text=True)
+
+
+# ---------- Devoluciones y anulaciones ----------
+
+
+def cliente_mostrador(app):
+    """Cliente sin login, como la pantalla /cajero (solo tiene token CSRF)."""
+    client = app.test_client()
+    with client.session_transaction() as session:
+        session["csrf_token"] = "token-de-prueba"
+    return client
+
+
+def devolver(client, venta, cantidad=1):
+    item = venta.items[0]
+    return client.post(
+        f"/api/devolver/{venta.id}/{item.id}",
+        json={"quantity": cantidad},
+        headers={"X-CSRF-Token": "token-de-prueba"},
+    )
+
+
+def deshacer(client, venta):
+    return client.post(
+        f"/api/deshacer/{venta.id}",
+        json={"reason": "Error de captura"},
+        headers={"X-CSRF-Token": "token-de-prueba"},
+    )
+
+
+def ahora_utc_sin_zona():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def test_el_mostrador_no_puede_registrar_devoluciones(app):
+    venta = crear_venta_en_utc(ahora_utc_sin_zona())
+    stock_antes = Product.query.first().stock
+
+    respuesta = devolver(cliente_mostrador(app), venta)
+
+    assert respuesta.status_code == 403
+    assert Product.query.first().stock == stock_antes
+    assert SaleItem.query.first().returned_quantity == 0
+
+
+def test_un_administrador_si_puede_registrar_devoluciones(app, admin):
+    venta = crear_venta_en_utc(datetime(2026, 1, 5, 12, 0))
+    stock_antes = Product.query.first().stock
+
+    respuesta = devolver(admin, venta)
+
+    assert respuesta.status_code == 200
+    assert Product.query.first().stock == stock_antes + 1
+    assert SaleItem.query.first().returned_quantity == 1
+
+
+def test_el_mostrador_puede_deshacer_una_venta_reciente(app):
+    venta = crear_venta_en_utc(ahora_utc_sin_zona())
+    stock_antes = Product.query.first().stock
+
+    respuesta = deshacer(cliente_mostrador(app), venta)
+
+    assert respuesta.status_code == 200
+    assert Sale.query.first().voided is True
+    assert Product.query.first().stock == stock_antes + 1
+
+
+def test_el_mostrador_no_puede_deshacer_una_venta_vieja(app):
+    venta = crear_venta_en_utc(datetime(2026, 1, 5, 12, 0))
+
+    respuesta = deshacer(cliente_mostrador(app), venta)
+
+    assert respuesta.status_code == 403
+    assert Sale.query.first().voided is False
