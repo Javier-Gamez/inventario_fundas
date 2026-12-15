@@ -76,10 +76,23 @@ Ver `.env.example` para la lista completa. Las más importantes:
 | `FLASK_DEBUG` | Activa el modo debug de Flask (solo desarrollo). | `0` |
 | `SESSION_COOKIE_SECURE` | Exige HTTPS para la cookie de sesión. | `0` |
 | `HOST` / `PORT` | Dirección donde escucha `wsgi.py`. | `0.0.0.0` / `5000` |
+| `TIMEZONE` | Zona horaria del negocio. Define cuándo empieza y termina el "día" en reportes, cierre de caja y tickets. | `America/Mexico_City` |
+| `INVENTARIO_DATA_DIR` | Carpeta de la base de datos, la clave secreta y los respaldos. | la carpeta del proyecto |
 
 Si instalas `python-dotenv` (ya incluido en `requirements.txt`) puedes poner
 estas variables en un archivo `.env` en la raíz del proyecto y se cargan
 automáticamente.
+
+## Pruebas
+
+```
+pip install -r requirements-dev.txt
+pytest
+```
+
+Las pruebas usan una carpeta temporal, así que no tocan tu base de datos real.
+Cubren la zona horaria (el cierre de caja y los reportes incluyen las ventas de
+la noche), la detección de productos duplicados y la validación de datos.
 
 ## Roles y permisos
 
@@ -130,6 +143,8 @@ wsgi.py                Punto de entrada para producción (waitress)
 auth.py                Protección de rutas de administrador (login_required)
 models.py              Modelos de base de datos (SQLite vía SQLAlchemy)
 barcode_gen.py         Categorías de producto, generación de SKU y del código de barras
+timeutils.py           Conversión entre UTC (como se guarda) y la hora local del negocio
+tests/                 Pruebas automáticas (pytest)
 templates/             Páginas HTML (login, dashboard, alta/importación de
                         producto, etiquetas, cobro, ticket, etc.)
 static/css/            Estilos
@@ -142,6 +157,12 @@ credenciales_iniciales.txt  Contraseña inicial del admin (no se sube a git)
 
 ## Notas
 
+- Las fechas se guardan en UTC y se muestran en la hora local definida con
+  `TIMEZONE`; un "día" de reporte o de cierre de caja va de medianoche a
+  medianoche local.
+- Dos productos se consideran duplicados si coinciden en categoría, modelo y
+  variante (o en categoría, nombre y variante cuando no tienen modelo). Una
+  funda y un protector del mismo modelo y color son productos distintos.
 - Las ventas y anulaciones requieren el token CSRF de la sesión del cajero.
 - La devolución parcial está disponible desde el historial de ventas; la
   anulación completa de cualquier venta está disponible desde el panel admin.
