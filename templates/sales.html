@@ -43,7 +43,7 @@
             {% for sale in sales.items %}
             <tr>
               <td class="sku">#{{ sale.id }}</td>
-              <td>{{ sale.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+              <td>{{ sale.created_at|localtime('%d/%m/%Y %H:%M') }}</td>
               <td>${{ '%.2f'|format(sale.total) }}</td>
               <td>${{ '%.2f'|format(sale.cash_received or 0) }}</td>
               <td>${{ '%.2f'|format(sale.change_amount or 0) }}</td>
@@ -52,7 +52,7 @@
                   >Anulada</span
                 ><small class="table-note"
                   >{{ sale.void_reason or 'Sin motivo' }}{% if sale.voided_at %}
-                  · {{ sale.voided_at.strftime('%d/%m/%Y %H:%M') }}{% endif
+                  · {{ sale.voided_at|localtime('%d/%m/%Y %H:%M') }}{% endif
                   %}</small
                 >{% else %}<span class="badge badge-ok">Activa</span>{% endif %}
               </td>

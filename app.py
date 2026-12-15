@@ -26,10 +26,15 @@ from barcode_gen import (
     normalize_category,
 )
 from auth import login_required
+from timeutils import day_bounds_utc, to_local, today_local
 
 load_dotenv()
 
 BASE_DIR = os.path.dirname(__file__)
+# Carpeta donde viven la base de datos, la clave secreta, las credenciales
+# iniciales y los respaldos. Por defecto es la carpeta del proyecto.
+DATA_DIR = os.environ.get("INVENTARIO_DATA_DIR", BASE_DIR)
+DB_PATH = os.path.join(DATA_DIR, "inventario.db")
 DEFAULT_ADMIN_USER = "admin"
 CAJERO_VOID_WINDOW_MINUTES = 30
 MAX_LOGIN_ATTEMPTS = 5
@@ -42,7 +47,7 @@ def get_secret_key():
     env_key = os.environ.get("INVENTARIO_SECRET_KEY")
     if env_key:
         return env_key
-    key_path = os.path.join(BASE_DIR, ".secret_key")
+    key_path = os.path.join(DATA_DIR, ".secret_key")
     if os.path.exists(key_path):
         with open(key_path, "r", encoding="utf-8") as handle:
             stored = handle.read().strip()
@@ -56,7 +61,7 @@ def get_secret_key():
 
 app = Flask(__name__)
 app.config["SQLALCHEMY_DATABASE_URI"] = (
-    f"sqlite:///{os.path.join(BASE_DIR, 'inventario.db')}"
+    f"sqlite:///{DB_PATH}"
 )
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["SESSION_COOKIE_HTTPONLY"] = True
@@ -129,6 +134,27 @@ def ensure_schema():
                     )
 
 
+def find_duplicate(category, phone_model, variant, name, exclude_id=None):
+    """Busca un producto activo que sea el mismo artículo.
+
+    Con modelo de celular, el artículo se identifica por categoría + modelo +
+    variante (así una funda y un protector del mismo modelo y color no se
+    confunden). Sin modelo, por categoría + nombre + variante.
+    """
+    query = Product.query.filter(
+        Product.active.is_(True),
+        Product.category == category,
+        Product.variant == variant,
+    )
+    if phone_model:
+        query = query.filter(Product.phone_model == phone_model)
+    else:
+        query = query.filter(Product.phone_model == "", Product.name == name)
+    if exclude_id is not None:
+        query = query.filter(Product.id != exclude_id)
+    return query.first()
+
+
 def csrf_token():
     token = session.get("csrf_token")
     if not token:
@@ -144,6 +170,12 @@ def validate_csrf():
     ):
         return jsonify({"error": "Solicitud no autorizada"}), 403
     return None
+
+
+@app.template_filter("localtime")
+def localtime_filter(value, fmt="%d/%m/%Y %H:%M"):
+    """Muestra una fecha guardada en UTC con la hora local del negocio."""
+    return to_local(value).strftime(fmt) if value else ""
 
 
 @app.context_processor
@@ -172,7 +204,7 @@ with app.app_context():
             "==================================================\n"
         )
         print(banner)
-        credentials_path = os.path.join(BASE_DIR, "credenciales_iniciales.txt")
+        credentials_path = os.path.join(DATA_DIR, "credenciales_iniciales.txt")
         with open(credentials_path, "w", encoding="utf-8") as handle:
             handle.write(banner)
             handle.write(
@@ -291,10 +323,11 @@ def dashboard():
     all_active = Product.query.filter_by(active=True).all()
     total_value = round(sum(p.stock * p.cost for p in all_active), 2)
     low_stock_count = sum(1 for p in all_active if p.status() in ("bajo", "agotado"))
-    today = datetime.now(timezone.utc).date()
+    day_start, day_end = day_bounds_utc(today_local())
     sales_today = Sale.query.filter(
         Sale.voided.is_(False),
-        Sale.created_at >= datetime.combine(today, datetime.min.time()),
+        Sale.created_at >= day_start,
+        Sale.created_at < day_end,
     ).all()
     sales_today_total = round(sum(s.total for s in sales_today), 2)
     profit_today = round(
@@ -332,24 +365,20 @@ def new_product():
         category = category if category in PRODUCT_CATEGORIES else DEFAULT_CATEGORY
         phone_model = request.form.get("phone_model", "").strip()
         variant = request.form.get("variant", "").strip()
-        name = request.form["name"].strip()
-        cost = float(request.form.get("cost") or 0)
-        price = float(request.form["price"])
-        stock = int(request.form.get("stock") or 0)
-        threshold = int(request.form.get("low_stock_threshold") or 5)
-
-        if cost < 0 or price <= 0 or stock < 0 or threshold < 0:
-            flash("Costo, precio y existencias deben tener valores válidos.", "error")
+        name = request.form.get("name", "").strip()
+        try:
+            cost = float(request.form.get("cost") or 0)
+            price = float(request.form.get("price") or 0)
+            stock = int(request.form.get("stock") or 0)
+            threshold = int(request.form.get("low_stock_threshold") or 5)
+        except ValueError:
+            flash("Costo, precio y existencias deben ser números.", "error")
             return render_template("new_product.html")
-        if phone_model:
-            duplicate = Product.query.filter_by(
-                phone_model=phone_model, variant=variant, active=True
-            ).first()
-        else:
-            duplicate = Product.query.filter_by(
-                phone_model="", name=name, variant=variant, active=True
-            ).first()
-        if duplicate:
+
+        if not name or cost < 0 or price <= 0 or stock < 0 or threshold < 0:
+            flash("Nombre, costo, precio y existencias deben tener valores válidos.", "error")
+            return render_template("new_product.html")
+        if find_duplicate(category, phone_model, variant, name):
             flash("Ya existe un producto activo con esos mismos datos.", "error")
             return render_template("new_product.html")
 
@@ -439,15 +468,7 @@ def import_products():
             if cost < 0 or price <= 0 or stock < 0 or threshold < 0:
                 skipped += 1
                 continue
-            if phone_model:
-                duplicate = Product.query.filter_by(
-                    phone_model=phone_model, variant=variant, active=True
-                ).first()
-            else:
-                duplicate = Product.query.filter_by(
-                    phone_model="", name=name, variant=variant, active=True
-                ).first()
-            if duplicate:
+            if find_duplicate(category, phone_model, variant, name):
                 skipped += 1
                 continue
 
@@ -504,22 +525,10 @@ def edit_product(product_id):
         category = category if category in PRODUCT_CATEGORIES else product.category
         phone_model = request.form.get("phone_model", "").strip()
         variant = request.form.get("variant", "").strip()
-        name = request.form["name"].strip()
-        if phone_model:
-            duplicate = Product.query.filter(
-                Product.id != product.id,
-                Product.phone_model == phone_model,
-                Product.variant == variant,
-                Product.active.is_(True),
-            ).first()
-        else:
-            duplicate = Product.query.filter(
-                Product.id != product.id,
-                Product.phone_model == "",
-                Product.name == name,
-                Product.variant == variant,
-                Product.active.is_(True),
-            ).first()
+        name = request.form.get("name", "").strip()
+        duplicate = find_duplicate(
+            category, phone_model, variant, name, exclude_id=product.id
+        )
         try:
             cost = float(request.form.get("cost") or 0)
             price = float(request.form["price"])
@@ -531,7 +540,7 @@ def edit_product(product_id):
                 product.price,
                 product.low_stock_threshold,
             )
-        if duplicate or cost < 0 or price <= 0 or threshold < 0:
+        if duplicate or not name or cost < 0 or price <= 0 or threshold < 0:
             flash("Datos inválidos o producto duplicado.", "error")
         else:
             product.name = name
@@ -670,22 +679,19 @@ def void_sale_admin(sale_id):
 @app.route("/reportes")
 @login_required
 def reports():
-    from datetime import date, timedelta
-
-    end = request.args.get("end") or date.today().isoformat()
-    start = request.args.get("start") or (date.today() - timedelta(days=6)).isoformat()
+    today = today_local()
+    end = request.args.get("end") or today.isoformat()
+    start = request.args.get("start") or (today - timedelta(days=6)).isoformat()
     try:
-        start_date = datetime.strptime(start, "%Y-%m-%d")
-        end_date = datetime.strptime(end, "%Y-%m-%d").replace(
-            hour=23, minute=59, second=59
-        )
+        start_day = datetime.strptime(start, "%Y-%m-%d").date()
+        end_day = datetime.strptime(end, "%Y-%m-%d").date()
     except ValueError:
-        start, end = date.today().isoformat(), date.today().isoformat()
-        start_date = datetime.combine(date.today(), datetime.min.time())
-        end_date = datetime.combine(date.today(), datetime.max.time())
+        start_day = end_day = today
+        start = end = today.isoformat()
+    range_start, range_end = day_bounds_utc(start_day, end_day)
     all_sales = Sale.query.filter(
-        Sale.created_at >= start_date,
-        Sale.created_at <= end_date,
+        Sale.created_at >= range_start,
+        Sale.created_at < range_end,
     ).all()
     sales = [sale for sale in all_sales if not sale.voided]
     product_totals = {}
@@ -729,17 +735,16 @@ def reports():
 @app.route("/cierre-caja")
 @login_required
 def cash_closing():
-    from datetime import date
-
-    selected = request.args.get("date") or date.today().isoformat()
+    selected = request.args.get("date") or today_local().isoformat()
     try:
         day = datetime.strptime(selected, "%Y-%m-%d").date()
     except ValueError:
-        day = date.today()
+        day = today_local()
         selected = day.isoformat()
-    start = datetime.combine(day, datetime.min.time())
-    end = datetime.combine(day, datetime.max.time())
-    sales = Sale.query.filter(Sale.created_at >= start, Sale.created_at <= end).all()
+    day_start, day_end = day_bounds_utc(day)
+    sales = Sale.query.filter(
+        Sale.created_at >= day_start, Sale.created_at < day_end
+    ).all()
     active_sales = [sale for sale in sales if not sale.voided]
     expected_cash = round(
         sum(
@@ -810,7 +815,7 @@ def export_sales():
         writer.writerow(
             [
                 sale.id,
-                sale.created_at.strftime("%Y-%m-%d %H:%M"),
+                to_local(sale.created_at).strftime("%Y-%m-%d %H:%M"),
                 sale.total,
                 sale.cash_received,
                 sale.change_amount,
@@ -828,12 +833,13 @@ def export_sales():
 @app.route("/respaldo")
 @login_required
 def backup_database():
-    backup_dir = os.path.join(BASE_DIR, "backups")
+    backup_dir = os.path.join(DATA_DIR, "backups")
     os.makedirs(backup_dir, exist_ok=True)
-    filename = f"inventario-{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}.db"
+    stamp = to_local(datetime.now(timezone.utc)).strftime("%Y%m%d-%H%M%S")
+    filename = f"inventario-{stamp}.db"
     destination = os.path.join(backup_dir, filename)
     db.session.remove()
-    shutil.copy2(os.path.join(BASE_DIR, "inventario.db"), destination)
+    shutil.copy2(DB_PATH, destination)
     flash(f"Respaldo creado: {filename}", "success")
     return redirect(url_for("dashboard"))
 

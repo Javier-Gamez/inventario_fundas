@@ -136,13 +136,13 @@
         </div>
         <div class="item-line">
           <span>Fecha</span
-          ><span>{{ sale.created_at.strftime('%d/%m/%Y %H:%M') }}</span>
+          ><span>{{ sale.created_at|localtime('%d/%m/%Y %H:%M') }}</span>
         </div>
         {% if sale.voided %}
         <div class="voided-note">
           <strong>VENTA ANULADA</strong><br />{{ sale.void_reason or 'Sin motivo
           registrado' }}{% if sale.voided_at %}<br />{{
-          sale.voided_at.strftime('%d/%m/%Y %H:%M') }}{% endif %}
+          sale.voided_at|localtime('%d/%m/%Y %H:%M') }}{% endif %}
         </div>
         {% endif %}
 

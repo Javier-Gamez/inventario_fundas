@@ -31,7 +31,7 @@
           <tbody>
             {% for movement in records.items %}
             <tr>
-              <td>{{ movement.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+              <td>{{ movement.created_at|localtime('%d/%m/%Y %H:%M') }}</td>
               <td>
                 {{ movement.product.name if movement.product else 'Producto
                 eliminado' }}
